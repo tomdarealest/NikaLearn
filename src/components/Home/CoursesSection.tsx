@@ -272,7 +272,7 @@ export default function CoursesSection() {
               <div className="flex items-center justify-between mb-8">
                 <div>
                   <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border-2 border-[#121212] bg-[#FFD23F] text-[#121212] text-xs font-black uppercase tracking-wider mb-2 shadow-[2px_2px_0_#121212]">
-                    ⚡ Khóa học Pro
+                    Khóa học Pro
                   </div>
                   <h2 className="text-2xl md:text-3xl font-black text-[#121212] dark:text-white tracking-tight">
                     Chuyên sâu & Thực chiến
@@ -295,7 +295,7 @@ export default function CoursesSection() {
               <div className="flex items-center justify-between mb-8">
                 <div>
                   <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border-2 border-[#121212] bg-[#6B8045] text-white text-xs font-black uppercase tracking-wider mb-2 shadow-[2px_2px_0_#121212]">
-                    🌱 Khóa học Miễn Phí
+                    Khóa học Miễn Phí
                   </div>
                   <h2 className="text-2xl md:text-3xl font-black text-[#121212] dark:text-white tracking-tight">
                     Nền tảng vững chắc
@@ -326,7 +326,7 @@ export default function CoursesSection() {
                 <div className="flex items-center justify-between mb-8">
                   <div>
                     <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border-2 border-[#121212] bg-[#FFD23F] text-[#121212] text-xs font-black uppercase tracking-wider mb-2 shadow-[2px_2px_0_#121212]">
-                      ⚡ Khóa học Pro
+                      Khóa học Pro
                     </div>
                     <h2 className="text-2xl md:text-3xl font-black text-[#121212] dark:text-white tracking-tight">
                       Chuyên sâu & Thực chiến
@@ -366,7 +366,7 @@ export default function CoursesSection() {
                 <div className="flex items-center justify-between mb-8">
                   <div>
                     <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border-2 border-[#121212] bg-[#6B8045] text-white text-xs font-black uppercase tracking-wider mb-2 shadow-[2px_2px_0_#121212]">
-                      🌱 Khóa học Miễn Phí
+                      Khóa học Miễn Phí
                     </div>
                     <h2 className="text-2xl md:text-3xl font-black text-[#121212] dark:text-white tracking-tight">
                       Nền tảng vững chắc

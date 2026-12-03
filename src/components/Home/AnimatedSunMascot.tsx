@@ -4,11 +4,11 @@ import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
 const MOTIVATIONAL_QUOTES = [
-  "Đừng để sự lười biếng đánh gục bạn, NikaLearn tiếp sức cho bạn ngay đây! ☀️",
-  "Mỗi ngày học 1 chút là bạn đã vượt qua 80% người khác rồi! 🚀",
-  "Hôm nay bạn đã luyện đề TOEIC hay Code chưa? Bắt đầu ngay nhé! 🔥",
-  "Cố lên bạn ơi, mục tiêu không còn xa nữa đâu! Cùng bứt phá thôi! 💪",
-  "Kiến thức là chìa khóa thành công. Chúc bạn một ngày học thật vui! ✨",
+  "Đừng để sự lười biếng đánh gục bạn, NikaLearn tiếp sức cho bạn ngay đây!",
+  "Mỗi ngày học 1 chút là bạn đã vượt qua 80% người khác rồi!",
+  "Hôm nay bạn đã luyện đề TOEIC hay Code chưa? Bắt đầu ngay nhé!",
+  "Cố lên bạn ơi, mục tiêu không còn xa nữa đâu! Cùng bứt phá thôi!",
+  "Kiến thức là chìa khóa thành công. Chúc bạn một ngày học thật vui!",
 ];
 
 export default function AnimatedSunMascot() {
@@ -109,7 +109,7 @@ export default function AnimatedSunMascot() {
         }}
         onClick={handleNextQuote}
         className="relative flex items-center justify-center cursor-pointer -mb-10 sm:-mb-16 lg:-mb-20"
-        title="Chào bạn! Nhấp vào mình nhé ☀️"
+        title="Chào bạn! Nhấp vào mình nhé"
       >
         {/* Vành tia nắng răng cưa màu cam sẫm xoay nhấp nhô */}
         <motion.div

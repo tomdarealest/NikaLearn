@@ -9,9 +9,9 @@ import LayoutWrapper from "@/components/LayoutWrapper";
 import TopProgressBar from "@/components/TopProgressBar";
 
 export const metadata: Metadata = {
-  title: "NikaLearn - Nền tảng học lập trình trực tuyến",
-  description: "Nền tảng học lập trình hiện đại với giao diện tối ưu và trải nghiệm người dùng tuyệt vời",
-  keywords: ["luyện thi toeic", "toeic trực tuyến", "luyện thi toeic online", "react", "nextjs"],
+  title: "NikaLearn - Nền tảng luyện thi TOEIC thông minh",
+  description: "Nền tảng luyện thi TOEIC thông minh với Gia sư AI, ôn tập Flashcard và đề thi chuẩn ETS",
+  keywords: ["luyện thi toeic", "toeic trực tuyến", "luyện thi toeic online", "gia sư ai toeic", "flashcard toeic"],
 };
 
 const themeInitScript = `

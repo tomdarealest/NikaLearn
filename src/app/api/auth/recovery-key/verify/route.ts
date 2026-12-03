@@ -244,7 +244,7 @@ export async function POST(request: NextRequest) {
 
             keyFound = true;
             warningMessage = remainingKeys === 0
-              ? '⚠️ Cảnh báo: Bạn đã sử dụng hết tất cả recovery keys. Vui lòng tạo recovery keys mới sau khi đăng nhập để đảm bảo có thể khôi phục tài khoản trong tương lai.'
+              ? 'Cảnh báo: Bạn đã sử dụng hết tất cả recovery keys. Vui lòng tạo recovery keys mới sau khi đăng nhập để đảm bảo có thể khôi phục tài khoản trong tương lai.'
               : '';
           } else {
             // All keys used, delete metadata
@@ -252,7 +252,7 @@ export async function POST(request: NextRequest) {
               id: currentRecoveryKeysMeta.id,
             });
             keyFound = true;
-            warningMessage = '⚠️ Cảnh báo: Bạn đã sử dụng hết tất cả recovery keys. Vui lòng tạo recovery keys mới sau khi đăng nhập để đảm bảo có thể khôi phục tài khoản trong tương lai.';
+            warningMessage = 'Cảnh báo: Bạn đã sử dụng hết tất cả recovery keys. Vui lòng tạo recovery keys mới sau khi đăng nhập để đảm bảo có thể khôi phục tài khoản trong tương lai.';
           }
         } catch (error) {
           // Update failed, retry
@@ -336,7 +336,7 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      warningMessage = '⚠️ Recovery key đã được sử dụng và đã bị xóa. Vui lòng tạo recovery keys mới sau khi đăng nhập.';
+      warningMessage = 'Recovery key đã được sử dụng và đã bị xóa. Vui lòng tạo recovery keys mới sau khi đăng nhập.';
     }
 
     if (!keyFound) {
@@ -362,6 +362,7 @@ export async function POST(request: NextRequest) {
       },
       {
         password_hash: passwordHash,
+        is_verified: true,
         updated_at: new Date().toISOString(),
       }
     );

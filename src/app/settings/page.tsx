@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import PageContainer from '@/components/PageContainer';
 import AvatarWithProBadge from '@/components/AvatarWithProBadge';
 import SettingsSkeleton from '@/components/SettingsSkeleton';
+import RoleBadge from '@/components/RoleBadge';
 import { User, Lock, Bell, Wand2, Camera, Globe, Linkedin, Github, Twitter, Facebook, Phone, GraduationCap, Target, Calendar } from 'lucide-react';
 
 type SettingsTab = 'profile' | 'password' | 'notifications' | 'ai';
@@ -16,6 +17,9 @@ export default function SettingsPage() {
   const toast = useToast();
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const userRole = (user?.role || (user as any)?.user_metadata?.role || '').trim().toLowerCase();
+  const isTeacherOrAdmin = userRole === 'teacher' || userRole === 'admin';
 
   const [activeTab, setActiveTab] = useState<SettingsTab>('profile');
   const [loading, setLoading] = useState(false);
@@ -166,12 +170,24 @@ export default function SettingsPage() {
     setLoading(true);
 
     try {
+      // Chuẩn bị payload gửi đi
+      const payload: Record<string, any> = { ...profileForm };
+
+      // Khi là Teacher hoặc Admin, không gửi các trường học tập của học viên
+      // để tránh ghi đè hoặc làm mất các trường trong database
+      if (isTeacherOrAdmin) {
+        delete payload.university;
+        delete payload.major;
+        delete payload.target_score;
+        delete payload.target_deadline;
+      }
+
       const response = await fetch('/api/users/profile', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(profileForm),
+        body: JSON.stringify(payload),
       });
 
       const data = await response.json();
@@ -185,7 +201,8 @@ export default function SettingsPage() {
       // Update form with response data (API returns updated profile)
       if (data.data) {
         const profile = data.data;
-        setProfileForm({
+        setProfileForm((prev) => ({
+          ...prev,
           full_name: profile.full_name || '',
           username: profile.username || '',
           bio: profile.bio || '',
@@ -196,11 +213,11 @@ export default function SettingsPage() {
           github: profile.github || '',
           twitter: profile.twitter || '',
           facebook: profile.facebook || '',
-          university: profile.university || '',
-          major: profile.major || '',
-          target_score: profile.target_score || '650',
-          target_deadline: profile.target_deadline || '',
-        });
+          university: isTeacherOrAdmin ? prev.university : (profile.university || ''),
+          major: isTeacherOrAdmin ? prev.major : (profile.major || ''),
+          target_score: isTeacherOrAdmin ? prev.target_score : (profile.target_score || '650'),
+          target_deadline: isTeacherOrAdmin ? prev.target_deadline : (profile.target_deadline || ''),
+        }));
         setAvatarPreview(profile.avatar_url || '');
       }
 
@@ -305,7 +322,10 @@ export default function SettingsPage() {
     <PageContainer>
       <div className="max-w-7xl mx-auto py-8 px-4">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-foreground">Cài đặt tài khoản</h1>
+          <div className="flex items-center gap-3 flex-wrap">
+            <h1 className="text-3xl font-bold text-foreground">Cài đặt tài khoản</h1>
+            <RoleBadge role={user?.role} />
+          </div>
           <p className="text-muted-foreground mt-2">
             Quản lý cài đặt tài khoản của bạn như thông tin cá nhân, cài đặt bảo mật, quản lý thông báo, v.v.
           </p>
@@ -456,114 +476,119 @@ export default function SettingsPage() {
                         </p>
                       </div>
 
-                      {/* Student Academic Section */}
-                      <div className="border-t border-border pt-6">
-                        <div className="flex items-center gap-2 mb-2">
-                          <GraduationCap className="w-5 h-5 text-primary" />
-                          <h3 className="text-lg font-bold text-foreground">Thông tin học tập (Học viên)</h3>
-                        </div>
-                        <p className="text-sm text-muted-foreground mb-4">
-                          Cung cấp trường và chuyên ngành để hệ thống đề xuất bài tập và lộ trình phù hợp.
-                        </p>
+                      {/* Student Academic & TOEIC Target Sections - Chỉ hiển thị cho Học viên */}
+                      {!isTeacherOrAdmin && (
+                        <>
+                          {/* Student Academic Section */}
+                          <div className="border-t border-border pt-6">
+                            <div className="flex items-center gap-2 mb-2">
+                              <GraduationCap className="w-5 h-5 text-primary" />
+                              <h3 className="text-lg font-bold text-foreground">Thông tin học tập (Học viên)</h3>
+                            </div>
+                            <p className="text-sm text-muted-foreground mb-4">
+                              Cung cấp trường và chuyên ngành để hệ thống đề xuất bài tập và lộ trình phù hợp.
+                            </p>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          {/* University */}
-                          <div>
-                            <label className="block text-sm font-semibold text-foreground mb-2">
-                              Trường Đại học / Cao đẳng
-                            </label>
-                            <input
-                              type="text"
-                              value={profileForm.university}
-                              onChange={(e) => setProfileForm({ ...profileForm, university: e.target.value })}
-                              className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-white dark:bg-[#1B261A]"
-                              placeholder="Ví dụ: Đại học Công nghệ TP.HCM (HUTECH)"
-                            />
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              {/* University */}
+                              <div>
+                                <label className="block text-sm font-semibold text-foreground mb-2">
+                                  Trường Đại học / Cao đẳng
+                                </label>
+                                <input
+                                  type="text"
+                                  value={profileForm.university}
+                                  onChange={(e) => setProfileForm({ ...profileForm, university: e.target.value })}
+                                  className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-white dark:bg-[#1B261A]"
+                                  placeholder="Ví dụ: Đại học Công nghệ TP.HCM (HUTECH)"
+                                />
+                              </div>
+
+                              {/* Major */}
+                              <div>
+                                <label className="block text-sm font-semibold text-foreground mb-2">
+                                  Chuyên ngành đào tạo
+                                </label>
+                                <input
+                                  type="text"
+                                  value={profileForm.major}
+                                  onChange={(e) => setProfileForm({ ...profileForm, major: e.target.value })}
+                                  className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-white dark:bg-[#1B261A]"
+                                  placeholder="Ví dụ: Công nghệ thông tin / Ngôn ngữ Anh"
+                                />
+                              </div>
+                            </div>
                           </div>
 
-                          {/* Major */}
-                          <div>
-                            <label className="block text-sm font-semibold text-foreground mb-2">
-                              Chuyên ngành đào tạo
-                            </label>
-                            <input
-                              type="text"
-                              value={profileForm.major}
-                              onChange={(e) => setProfileForm({ ...profileForm, major: e.target.value })}
-                              className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-white dark:bg-[#1B261A]"
-                              placeholder="Ví dụ: Công nghệ thông tin / Ngôn ngữ Anh"
-                            />
+                          {/* TOEIC Target Section */}
+                          <div className="border-t border-border pt-6">
+                            <div className="flex items-center gap-2 mb-2">
+                              <Target className="w-5 h-5 text-primary" />
+                              <h3 className="text-lg font-bold text-foreground">Mục tiêu điểm TOEIC & Thời hạn (Deadline)</h3>
+                            </div>
+                            <p className="text-sm text-muted-foreground mb-4">
+                              Chọn mốc điểm mong muốn và ngày dự định thi để hệ thống nhắc nhở tiến độ.
+                            </p>
+
+                            {/* Score Target Pills */}
+                            <div className="mb-5">
+                              <label className="block text-sm font-semibold text-foreground mb-2.5">
+                                Mốc điểm mục tiêu
+                              </label>
+                              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                                {[
+                                  { score: '500', label: 'Cơ bản (500+)', desc: 'Tốt nghiệp ĐH' },
+                                  { score: '650', label: 'Khá (650+)', desc: 'Đi làm công ty' },
+                                  { score: '785', label: 'Giỏi (785+)', desc: 'Đa quốc gia' },
+                                  { score: '900+', label: 'Xuất sắc (900+)', desc: 'Chuyên gia / GV' },
+                                ].map((item) => {
+                                  const isSelected = profileForm.target_score === item.score;
+                                  return (
+                                    <button
+                                      key={item.score}
+                                      type="button"
+                                      onClick={() => setProfileForm({ ...profileForm, target_score: item.score })}
+                                      className={`p-3.5 rounded-2xl border-2 text-left transition-all duration-200 cursor-pointer ${isSelected
+                                        ? 'bg-[#FFD23F]/20 border-[#121212] shadow-[3px_3px_0_#121212] dark:bg-[#6B8045]/20 dark:border-[#FFD23F]'
+                                        : 'border-gray-200 dark:border-gray-800 hover:border-gray-400 bg-white dark:bg-[#1B261A]'
+                                        }`}
+                                    >
+                                      <div className="flex items-center justify-between mb-1">
+                                        <span className="text-base font-black text-foreground">{item.score}</span>
+                                        {isSelected && (
+                                          <span className="w-2 h-2 rounded-full bg-primary inline-block"></span>
+                                        )}
+                                      </div>
+                                      <div className="text-xs font-bold text-foreground/80">{item.label}</div>
+                                      <div className="text-[10px] text-muted-foreground mt-0.5">{item.desc}</div>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+
+                            {/* Target Deadline */}
+                            <div>
+                              <label className="flex items-center gap-2 text-sm font-semibold text-foreground mb-2">
+                                <Calendar className="w-4 h-4 text-primary" />
+                                Ngày dự định thi (Deadline)
+                              </label>
+                              <input
+                                type="date"
+                                value={profileForm.target_deadline ? profileForm.target_deadline.split('T')[0] : ''}
+                                onChange={(e) => setProfileForm({ ...profileForm, target_deadline: e.target.value })}
+                                className="w-full sm:w-72 px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-white dark:bg-[#1B261A] text-foreground text-sm font-semibold"
+                              />
+                              <p className="text-xs text-muted-foreground mt-1">
+                                Hệ thống sẽ tính toán số ngày còn lại để phân bổ số lượng bài thi mỗi tuần
+                              </p>
+                            </div>
                           </div>
-                        </div>
-                      </div>
-
-                      {/* TOEIC Target Section */}
-                      <div className="border-t border-border pt-6">
-                        <div className="flex items-center gap-2 mb-2">
-                          <Target className="w-5 h-5 text-primary" />
-                          <h3 className="text-lg font-bold text-foreground">Mục tiêu điểm TOEIC & Thời hạn (Deadline)</h3>
-                        </div>
-                        <p className="text-sm text-muted-foreground mb-4">
-                          Chọn mốc điểm mong muốn và ngày dự định thi để hệ thống nhắc nhở tiến độ.
-                        </p>
-
-                        {/* Score Target Pills */}
-                        <div className="mb-5">
-                          <label className="block text-sm font-semibold text-foreground mb-2.5">
-                            Mốc điểm mục tiêu
-                          </label>
-                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                            {[
-                              { score: '500', label: 'Cơ bản (500+)', desc: 'Tốt nghiệp ĐH' },
-                              { score: '650', label: 'Khá (650+)', desc: 'Đi làm công ty' },
-                              { score: '785', label: 'Giỏi (785+)', desc: 'Đa quốc gia' },
-                              { score: '900+', label: 'Xuất sắc (900+)', desc: 'Chuyên gia / GV' },
-                            ].map((item) => {
-                              const isSelected = profileForm.target_score === item.score;
-                              return (
-                                <button
-                                  key={item.score}
-                                  type="button"
-                                  onClick={() => setProfileForm({ ...profileForm, target_score: item.score })}
-                                  className={`p-3.5 rounded-2xl border-2 text-left transition-all duration-200 cursor-pointer ${isSelected
-                                    ? 'bg-[#FFD23F]/20 border-[#121212] shadow-[3px_3px_0_#121212] dark:bg-[#6B8045]/20 dark:border-[#FFD23F]'
-                                    : 'border-gray-200 dark:border-gray-800 hover:border-gray-400 bg-white dark:bg-[#1B261A]'
-                                    }`}
-                                >
-                                  <div className="flex items-center justify-between mb-1">
-                                    <span className="text-base font-black text-foreground">{item.score}</span>
-                                    {isSelected && (
-                                      <span className="w-2 h-2 rounded-full bg-primary inline-block"></span>
-                                    )}
-                                  </div>
-                                  <div className="text-xs font-bold text-foreground/80">{item.label}</div>
-                                  <div className="text-[10px] text-muted-foreground mt-0.5">{item.desc}</div>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-
-                        {/* Target Deadline */}
-                        <div>
-                          <label className="flex items-center gap-2 text-sm font-semibold text-foreground mb-2">
-                            <Calendar className="w-4 h-4 text-primary" />
-                            Ngày dự định thi (Deadline)
-                          </label>
-                          <input
-                            type="date"
-                            value={profileForm.target_deadline ? profileForm.target_deadline.split('T')[0] : ''}
-                            onChange={(e) => setProfileForm({ ...profileForm, target_deadline: e.target.value })}
-                            className="w-full sm:w-72 px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-white dark:bg-[#1B261A] text-foreground text-sm font-semibold"
-                          />
-                          <p className="text-xs text-muted-foreground mt-1">
-                            Hệ thống sẽ tính toán số ngày còn lại để phân bổ số lượng bài thi mỗi tuần
-                          </p>
-                        </div>
-                      </div>
+                        </>
+                      )}
 
                       {/* Bio */}
-                      <div>
+                      <div className="border-t border-border pt-6">
                         <label className="block text-sm font-semibold text-foreground mb-2">
                           Giới thiệu
                         </label>
@@ -571,11 +596,17 @@ export default function SettingsPage() {
                           value={profileForm.bio}
                           onChange={(e) => setProfileForm({ ...profileForm, bio: e.target.value })}
                           rows={4}
-                          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent resize-none"
-                          placeholder="Hãy điền Bio giới thiệu về bản thân tại đây nhé..."
+                          className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent resize-none bg-white dark:bg-[#1B261A]"
+                          placeholder={
+                            isTeacherOrAdmin
+                              ? "Mô tả chuyên môn, kinh nghiệm giảng dạy hoặc thông tin cá nhân..."
+                              : "Hãy điền Bio giới thiệu về bản thân tại đây nhé..."
+                          }
                         />
                         <p className="text-xs text-muted-foreground mt-1">
-                          Viết một vài dòng giới thiệu về bản thân
+                          {isTeacherOrAdmin
+                            ? "Viết một vài dòng mô tả chuyên môn, kinh nghiệm giảng dạy của bạn"
+                            : "Viết một vài dòng giới thiệu về bản thân"}
                         </p>
                       </div>
 

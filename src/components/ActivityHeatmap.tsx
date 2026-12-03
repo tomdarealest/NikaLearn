@@ -137,11 +137,11 @@ export default function ActivityHeatmap({ activities, totalCount, currentStreak 
       <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
         <h3 className="text-lg sm:text-xl font-black text-[#121212] dark:text-white flex items-center gap-2 tracking-tight">
           <span className="w-3 h-3 rounded-full bg-[#6B8045] inline-block"></span>
-          {totalCount.toLocaleString("vi-VN")} hoạt động trong năm qua
+          {totalCount.toLocaleString("vi-VN")} lượt học flashcard trong năm qua
         </h3>
         {currentStreak > 0 && (
           <div className="px-3 py-1 bg-[#FFD23F] text-[#121212] border-2 border-[#121212] shadow-[2px_2px_0_#121212] rounded-full text-xs font-black flex items-center gap-1.5">
-            <span>🔥 {currentStreak} ngày streak liên tiếp</span>
+            <span>{currentStreak} ngày học liên tiếp</span>
           </div>
         )}
       </div>
@@ -223,16 +223,16 @@ export default function ActivityHeatmap({ activities, totalCount, currentStreak 
       {/* Legend Footer */}
       <div className="flex items-center justify-between mt-4 pt-3.5 border-t-2 border-stone-200 dark:border-stone-800/80 flex-wrap gap-2">
         <span className="text-xs font-extrabold text-stone-500 dark:text-stone-400">
-          Tổng hợp đóng góp trong năm qua
+          Tổng hợp học flashcard trong năm qua
         </span>
         <div className="flex items-center gap-2 ml-auto">
           <span className="text-xs font-black uppercase tracking-wider text-stone-600 dark:text-stone-400">Ít hơn</span>
           <div className="flex items-center gap-1.5">
-            <div className="w-3 h-3 rounded-[3px] bg-[#EAE5D9] dark:bg-[#253323] border border-[#121212]/20 dark:border-[#2F422B]" title="0 hoạt động" />
-            <div className="w-3 h-3 rounded-[3px] bg-[#A7D170] border border-[#121212]/30" title="1-2 hoạt động" />
-            <div className="w-3 h-3 rounded-[3px] bg-[#7CB342] border border-[#121212]/30" title="3-5 hoạt động" />
-            <div className="w-3 h-3 rounded-[3px] bg-[#6B8045] border border-[#121212]/30" title="6-9 hoạt động" />
-            <div className="w-3 h-3 rounded-[3px] bg-[#46552B] border border-[#121212]/30" title="10+ hoạt động" />
+            <div className="w-3 h-3 rounded-[3px] bg-[#EAE5D9] dark:bg-[#253323] border border-[#121212]/20 dark:border-[#2F422B]" title="0 lượt học" />
+            <div className="w-3 h-3 rounded-[3px] bg-[#A7D170] border border-[#121212]/30" title="1-2 lượt học" />
+            <div className="w-3 h-3 rounded-[3px] bg-[#7CB342] border border-[#121212]/30" title="3-5 lượt học" />
+            <div className="w-3 h-3 rounded-[3px] bg-[#6B8045] border border-[#121212]/30" title="6-9 lượt học" />
+            <div className="w-3 h-3 rounded-[3px] bg-[#46552B] border border-[#121212]/30" title="10+ lượt học" />
           </div>
           <span className="text-xs font-black uppercase tracking-wider text-stone-600 dark:text-stone-400">Nhiều hơn</span>
         </div>
@@ -248,7 +248,7 @@ export default function ActivityHeatmap({ activities, totalCount, currentStreak 
             transform: "translate(-50%, -100%)",
           }}
         >
-          <div className="font-black text-sm text-[#FFD23F]">{hoveredCell.count} hoạt động</div>
+          <div className="font-black text-sm text-[#FFD23F]">{hoveredCell.count} lượt học flashcard</div>
           <div className="text-stone-300 font-semibold">
             {hoveredCell.date.toLocaleDateString("vi-VN", {
               weekday: "long",

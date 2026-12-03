@@ -9,11 +9,14 @@ import {
   Lightbulb,
   CheckCircle2,
   ChevronLeft,
+  ShieldCheck,
+  ShieldAlert,
 } from 'lucide-react';
 import PageContainer from '@/components/PageContainer';
 import PageShell from '@/components/PageShell';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
+import ExamDiscussionSection from '@/components/ExamDiscussionSection';
 
 interface PartConfig {
   id: number;
@@ -180,6 +183,20 @@ export default function ExamDetailPage() {
   const [selectedParts, setSelectedParts] = useState<number[]>([1, 2, 3, 4, 5, 6, 7]);
   const [timeLimit, setTimeLimit] = useState('');
   const [interfaceMode, setInterfaceMode] = useState('default');
+  const [commentCount, setCommentCount] = useState<number>(0);
+
+  // Fetch comment count for header metadata
+  useEffect(() => {
+    if (!examId) return;
+    fetch(`/api/exam-comments?exam_id=${encodeURIComponent(examId)}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && typeof data.totalCount === 'number') {
+          setCommentCount(data.totalCount);
+        }
+      })
+      .catch(() => {});
+  }, [examId]);
 
   // Fetch test info & question counts from Supabase
   useEffect(() => {
@@ -258,24 +275,35 @@ export default function ExamDetailPage() {
 
       if (supabase && !isUUID(examId)) {
         try {
-          const { data: firstPublished } = await supabase
+          const { data: matchedTest } = await supabase
             .from('tests')
             .select('id')
-            .eq('status', 'published')
+            .or(`id.eq.${examId},title.ilike.%${examId}%`)
             .limit(1)
-            .single();
-          if (firstPublished?.id) {
-            targetId = firstPublished.id;
+            .maybeSingle();
+
+          if (matchedTest?.id) {
+            targetId = matchedTest.id;
+          } else {
+            const { data: firstPublished } = await supabase
+              .from('tests')
+              .select('id')
+              .eq('status', 'published')
+              .limit(1)
+              .single();
+            if (firstPublished?.id) {
+              targetId = firstPublished.id;
+            }
           }
         } catch {}
       }
 
-      // 1. Thử fetch từ Supabase test_attempts trước
+      // 1. Thử fetch từ Supabase test_attempts trước (Sắp xếp mới nhất lên đầu)
       if (supabase) {
         try {
           const { data: attempts, error } = await supabase
             .from('test_attempts')
-            .select('id, created_at, selected_parts, correct_count, total_questions, time_taken_seconds, score')
+            .select('id, created_at, selected_parts, correct_count, total_questions, time_taken_seconds, score, user_answers')
             .in('test_id', [examId, targetId])
             .eq('user_id', user.id)
             .order('created_at', { ascending: false });
@@ -283,14 +311,41 @@ export default function ExamDetailPage() {
           if (!error && attempts && attempts.length > 0) {
             const formatted = attempts.map((a: any) => {
               const totalSecs = a.time_taken_seconds || 0;
-              const spentM = Math.floor(totalSecs / 60);
+              const hours = Math.floor(totalSecs / 3600);
+              const spentM = Math.floor((totalSecs % 3600) / 60);
               const spentS = totalSecs % 60;
+              const timeFormatted = `${hours}:${spentM.toString().padStart(2, '0')}:${spentS.toString().padStart(2, '0')}`;
+
+              const parts = (a.selected_parts && Array.isArray(a.selected_parts) && a.selected_parts.length > 0)
+                ? [...a.selected_parts].map(Number).filter((n: number) => !isNaN(n) && n >= 1 && n <= 7).sort((x: number, y: number) => x - y)
+                : [1, 2, 3, 4, 5, 6, 7];
+
+              const metaMode = a.user_answers?._meta?.mode;
+              const mode = metaMode || (parts.length === 7 ? 'full_test' : 'practice');
+              const totalQs = a.total_questions || (parts.length === 7 ? 200 : parts.reduce((acc: number, p: number) => acc + (partCounts[p] || 0), 0) || 200);
+
+              const d = new Date(a.created_at);
+              const dateFormatted = d.toLocaleDateString('vi-VN', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+              });
+
+              const tabSwitchCount = a.user_answers?._meta?.tab_switch_count !== undefined
+                ? Number(a.user_answers._meta.tab_switch_count)
+                : ((a as any).tab_switch_count !== undefined ? Number((a as any).tab_switch_count) : undefined);
+
               return {
                 id: a.id,
-                date: new Date(a.created_at).toLocaleDateString('vi-VN'),
-                parts: a.selected_parts || [1, 2, 3, 4, 5, 6, 7],
-                score: `${a.correct_count || 0}/${a.total_questions || 200}`,
-                timeSpent: `0:${spentM < 10 ? '0' : ''}${spentM}:${spentS < 10 ? '0' : ''}${spentS}`,
+                date: dateFormatted,
+                rawDate: a.created_at,
+                mode,
+                parts,
+                correctCount: a.correct_count ?? 0,
+                totalQuestions: totalQs,
+                score: `${a.correct_count ?? 0}/${totalQs}`,
+                timeSpent: timeFormatted,
+                tabSwitchCount,
               };
             });
             setHistory(formatted);
@@ -313,7 +368,23 @@ export default function ExamDetailPage() {
             const hist = localStorage.getItem(`exam_history_${user.id}_${examId}`) ||
                          localStorage.getItem(`exam_history_${user.id}_${targetId}`);
             if (hist) {
-              setHistory(JSON.parse(hist));
+              const rawHist = JSON.parse(hist);
+              const formattedHist = (Array.isArray(rawHist) ? rawHist : []).map((h: any) => {
+                const parts = (h.parts && Array.isArray(h.parts) && h.parts.length > 0)
+                  ? [...h.parts].map(Number).filter((n: number) => !isNaN(n) && n >= 1 && n <= 7).sort((x: number, y: number) => x - y)
+                  : [1, 2, 3, 4, 5, 6, 7];
+                const mode = h.mode || (parts.length === 7 ? 'full_test' : 'practice');
+                return {
+                  ...h,
+                  mode,
+                  parts,
+                  date: h.date || new Date().toLocaleDateString('vi-VN'),
+                  score: h.score || '0/200',
+                  timeSpent: h.timeSpent || '0:00:00',
+                  tabSwitchCount: h.tabSwitchCount ?? h.user_answers?._meta?.tab_switch_count ?? undefined,
+                };
+              });
+              setHistory(formattedHist);
             } else {
               setHistory([]);
             }
@@ -329,7 +400,16 @@ export default function ExamDetailPage() {
     };
 
     loadUserAttempts();
-  }, [examId, user?.id]);
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('storage', loadUserAttempts);
+      window.addEventListener('focus', loadUserAttempts);
+      return () => {
+        window.removeEventListener('storage', loadUserAttempts);
+        window.removeEventListener('focus', loadUserAttempts);
+      };
+    }
+  }, [examId, user?.id, partCounts]);
 
   const togglePart = (id: number) => {
     setSelectedParts((prev) =>
@@ -338,14 +418,24 @@ export default function ExamDetailPage() {
   };
 
   const handleStartPractice = () => {
+    if (mainTab === 'full') {
+      if (typeof document !== 'undefined' && document.documentElement?.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+      router.push(
+        `/exam/${examId}/practice?parts=1,2,3,4,5,6,7&time_limit=120&mode=full_test&layout=${interfaceMode}`
+      );
+      return;
+    }
+
     if (selectedParts.length === 0) {
       alert('Vui lòng chọn ít nhất 1 phần thi để bắt đầu luyện tập!');
       return;
     }
 
-    // Điều hướng sang phòng thi practice với các params
+    const partsParam = selectedParts.sort((a, b) => a - b).join(',');
     router.push(
-      `/exam/${examId}/practice?parts=${selectedParts.sort((a, b) => a - b).join(',')}&time_limit=${timeLimit}&layout=${interfaceMode}`
+      `/exam/${examId}/practice?parts=${partsParam}&time_limit=${timeLimit}&mode=practice&layout=${interfaceMode}`
     );
   };
 
@@ -418,7 +508,7 @@ export default function ExamDetailPage() {
               <span>|</span>
               <span>200 câu hỏi</span>
               <span>|</span>
-              <span>237 bình luận</span>
+              <span>{commentCount} bình luận</span>
             </div>
 
             <div className="flex items-center gap-1.5">
@@ -433,60 +523,86 @@ export default function ExamDetailPage() {
           </p>
         </div>
 
-        {/* 2. Bảng Kết quả làm bài của bạn (CHỈ HIỆN KHI ĐÃ LÀM - Ảnh 3) */}
+        {/* 2. Bảng Kết quả làm bài của bạn (CHỈ HIỆN KHI ĐÃ LÀM - phong cách Study4) */}
         {isCompleted && history.length > 0 && (
           <div className="mb-8">
             <h2 className="text-base font-bold text-foreground mb-3">
               Kết quả làm bài của bạn:
             </h2>
-            <div className="border border-border/80 rounded-xl overflow-hidden bg-white dark:bg-[#1A2417] shadow-2xs">
-              <table className="w-full text-xs sm:text-sm text-left">
-                <thead className="bg-slate-50 dark:bg-white/5 text-muted-foreground font-semibold border-b border-border/60">
-                  <tr>
-                    <th className="py-3 px-4">Ngày làm</th>
-                    <th className="py-3 px-4">Kết quả</th>
-                    <th className="py-3 px-4">Thời gian làm bài</th>
-                    <th className="py-3 px-4"></th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/60">
-                  {history.map((record, idx) => (
-                    <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-white/5 transition">
-                      <td className="py-3.5 px-4 font-medium text-foreground">
-                        <div>{record.date || '24/10/2026'}</div>
-                        <div className="flex flex-wrap gap-1 mt-1.5">
-                          <span className="bg-amber-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded">
-                            Luyện tập
-                          </span>
-                          {(record.parts || [1, 2, 3, 4, 5, 6, 7]).map((p: number) => (
-                            <span
-                              key={p}
-                              className="bg-amber-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded"
-                            >
-                              Part {p}
-                            </span>
-                          ))}
-                        </div>
-                      </td>
-                      <td className="py-3.5 px-4 text-foreground font-semibold">
-                        {record.score || '0/200'}
-                      </td>
-                      <td className="py-3.5 px-4 text-muted-foreground font-mono">
-                        {record.timeSpent || '0:00:20'}
-                      </td>
-                      <td className="py-3.5 px-4 text-right">
-                        {/* Bấm vào Xem chi tiết sẽ hiện trang kết quả tương ứng */}
-                        <Link
-                          href={`/exam/${examId}/result${record.id ? `?attempt_id=${record.id}` : ''}`}
-                          className="text-blue-600 dark:text-blue-400 font-semibold hover:underline"
-                        >
-                          Xem chi tiết
-                        </Link>
-                      </td>
+            <div className="border border-border/80 dark:border-white/10 rounded-xl overflow-hidden bg-white dark:bg-[#1A2417] shadow-2xs">
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs sm:text-sm text-left">
+                  <thead className="bg-slate-50 dark:bg-white/5 text-muted-foreground font-semibold border-b border-border/60">
+                    <tr>
+                      <th className="py-3 px-4 font-semibold text-slate-700 dark:text-slate-300">Ngày làm</th>
+                      <th className="py-3 px-4 font-semibold text-slate-700 dark:text-slate-300 text-center">Kết quả</th>
+                      <th className="py-3 px-4 font-semibold text-slate-700 dark:text-slate-300 text-center">Thời gian làm bài</th>
+                      <th className="py-3 px-4 text-right"></th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-border/60">
+                    {history.map((record) => {
+                      const parts = record.parts && Array.isArray(record.parts) && record.parts.length > 0
+                        ? record.parts
+                        : [1, 2, 3, 4, 5, 6, 7];
+                      const partsParam = `&parts=${parts.join(',')}`;
+                      const mode = record.mode || (parts.length === 7 ? 'full_test' : 'practice');
+                      const modeLabel = mode === 'full_test' ? 'Full test' : 'Luyện tập';
+
+                      return (
+                        <tr key={record.id} className="hover:bg-slate-50/50 dark:hover:bg-white/5 transition">
+                          <td className="py-3.5 px-4 font-medium text-foreground">
+                            <div className="font-semibold text-foreground">{record.date}</div>
+                            <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                              <span className="bg-amber-500 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow-2xs">
+                                {modeLabel}
+                              </span>
+                              {parts.map((p: number) => (
+                                <span
+                                  key={p}
+                                  className="bg-amber-500 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow-2xs"
+                                >
+                                  Part {p}
+                                </span>
+                              ))}
+                              {mode === 'full_test' && record.tabSwitchCount !== undefined && (
+                                <span
+                                  className={`text-[10px] font-bold px-2 py-0.5 rounded shadow-2xs inline-flex items-center gap-1 ${
+                                    record.tabSwitchCount === 0
+                                      ? 'bg-emerald-600 text-white'
+                                      : 'bg-rose-600 text-white'
+                                  }`}
+                                >
+                                  {record.tabSwitchCount === 0 ? (
+                                    <ShieldCheck className="w-3 h-3" />
+                                  ) : (
+                                    <ShieldAlert className="w-3 h-3" />
+                                  )}
+                                  {record.tabSwitchCount === 0 ? 'Nghiêm túc (0 rời tab)' : `${record.tabSwitchCount} lần rời tab`}
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="py-3.5 px-4 text-center font-bold text-foreground">
+                            {record.score}
+                          </td>
+                          <td className="py-3.5 px-4 text-center text-muted-foreground font-mono font-medium">
+                            {record.timeSpent}
+                          </td>
+                          <td className="py-3.5 px-4 text-right">
+                            <Link
+                              href={`/exam/${examId}/result?attempt_id=${record.id}${partsParam}&mode=${mode}`}
+                              className="text-blue-600 dark:text-blue-400 font-semibold hover:underline text-xs sm:text-sm"
+                            >
+                              Xem chi tiết
+                            </Link>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         )}
@@ -530,107 +646,155 @@ export default function ExamDetailPage() {
           </div>
         </div>
 
-        {/* 4. Pro tips Alert Box */}
-        <div className="bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/50 rounded-xl p-3.5 sm:p-4 mb-6 flex items-start gap-2.5 text-xs sm:text-sm text-emerald-800 dark:text-emerald-300">
-          <Lightbulb className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-          <p>
-            <strong className="font-semibold">Pro tips:</strong> Hình thức luyện tập từng phần và chọn mức thời gian phù hợp sẽ giúp bạn tập trung vào giải đúng các câu hỏi thay vì phải chịu áp lực hoàn thành bài thi.
-          </p>
-        </div>
+        {mainTab === 'practice' && (
+          <>
+            {/* 4. Pro tips Alert Box */}
+            <div className="bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/50 rounded-xl p-3.5 sm:p-4 mb-6 flex items-start gap-2.5 text-xs sm:text-sm text-emerald-800 dark:text-emerald-300">
+              <Lightbulb className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+              <p>
+                <strong className="font-semibold">Pro tips:</strong> Hình thức luyện tập từng phần và chọn mức thời gian phù hợp sẽ giúp bạn tập trung vào giải đúng các câu hỏi thay vì phải chịu áp lực hoàn thành bài thi.
+              </p>
+            </div>
 
-        {/* 5. Choose Parts to Practice (Ảnh 2 & Ảnh 3) */}
-        <div className="space-y-6 mb-8">
-          <h2 className="text-base font-bold text-foreground">
-            Chọn phần thi bạn muốn làm
-          </h2>
+            {/* 5. Choose Parts to Practice (Ảnh 2 & Ảnh 3) */}
+            <div className="space-y-6 mb-8">
+              <h2 className="text-base font-bold text-foreground">
+                Chọn phần thi bạn muốn làm
+              </h2>
 
-          <div className="space-y-5">
-            {TOEIC_PARTS.map((part) => {
-              const isChecked = selectedParts.includes(part.id);
+              <div className="space-y-5">
+                {TOEIC_PARTS.map((part) => {
+                  const isChecked = selectedParts.includes(part.id);
 
-              return (
-                <div key={part.id} className="space-y-2">
-                  {/* Checkbox Header */}
-                  <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={isChecked}
-                      onChange={() => togglePart(part.id)}
-                      className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer"
-                    />
-                    <span className="font-semibold text-sm sm:text-base text-foreground">
-                      {part.name.replace(/\(\d+\s*câu hỏi\)/, `(${partCounts[part.id] ?? part.questionCount} câu hỏi)`)}
-                    </span>
-                  </label>
+                  return (
+                    <div key={part.id} className="space-y-2">
+                      {/* Checkbox Header */}
+                      <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={() => togglePart(part.id)}
+                          className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer"
+                        />
+                        <span className="font-semibold text-sm sm:text-base text-foreground">
+                          {part.name.replace(/\(\d+\s*câu hỏi\)/, `(${partCounts[part.id] ?? part.questionCount} câu hỏi)`)}
+                        </span>
+                      </label>
 
-                  {/* Tag List */}
-                  <div className="flex flex-wrap gap-1.5 pl-6.5">
-                    {part.tags.map((tag, idx) => (
-                      <span
-                        key={idx}
-                        className="bg-[#f1f3f5] dark:bg-white/10 hover:bg-[#e9ecef] dark:hover:bg-white/15 text-gray-700 dark:text-slate-300 text-xs px-2.5 py-1 rounded-md transition cursor-pointer"
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
+                      {/* Tag List */}
+                      <div className="flex flex-wrap gap-1.5 pl-6.5">
+                        {part.tags.map((tag, idx) => (
+                          <span
+                            key={idx}
+                            className="bg-[#f1f3f5] dark:bg-white/10 hover:bg-[#e9ecef] dark:hover:bg-white/15 text-gray-700 dark:text-slate-300 text-xs px-2.5 py-1 rounded-md transition cursor-pointer"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 6. Configuration Selects (Giống 100% Ảnh 3) */}
+            <div className="space-y-4 max-w-md mb-8">
+              <div>
+                <label className="block text-xs sm:text-sm font-semibold text-foreground mb-1.5">
+                  Giới hạn thời gian (Để trống để làm bài không giới hạn)
+                </label>
+                <select
+                  value={timeLimit}
+                  onChange={(e) => setTimeLimit(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1A2616] text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="">-- Chọn thời gian --</option>
+                  <option value="5">5 phút</option>
+                  <option value="10">10 phút</option>
+                  <option value="15">15 phút</option>
+                  <option value="20">20 phút</option>
+                  <option value="30">30 phút</option>
+                  <option value="45">45 phút</option>
+                  <option value="60">60 phút</option>
+                  <option value="75">75 phút</option>
+                  <option value="90">90 phút</option>
+                  <option value="120">120 phút</option>
+                  <option value="135">135 phút</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs sm:text-sm font-semibold text-foreground mb-1.5">
+                  Giao diện
+                </label>
+                <select
+                  value={interfaceMode}
+                  onChange={(e) => setInterfaceMode(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1A2616] text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="default">Mặc định</option>
+                  <option value="two_columns">Giao diện 2 cột (Đọc hiểu)</option>
+                </select>
+              </div>
+            </div>
+
+            {/* 7. Primary Action Button (Nút LUYỆN TẬP màu #2b4c7e) */}
+            <div>
+              <button
+                type="button"
+                onClick={handleStartPractice}
+                className="w-full sm:w-auto px-8 py-2.5 bg-[#2b4c7e] hover:bg-[#1e3a63] active:scale-98 text-white font-bold rounded-md text-sm uppercase tracking-wider shadow-sm transition-all cursor-pointer"
+              >
+                LUYỆN TẬP
+              </button>
+            </div>
+          </>
+        )}
+
+        {mainTab === 'full' && (
+          <div className="space-y-6">
+            <div className="bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/50 rounded-xl p-4 text-xs sm:text-sm text-blue-900 dark:text-blue-300 space-y-2">
+              <div className="font-bold text-sm">Chế độ Làm FULL TEST (Mô phỏng phòng thi thật)</div>
+              <p>
+                Bạn sẽ làm toàn bộ 7 phần thi (200 câu hỏi) trong 120 phút liên tục. Bài thi mô phỏng chính xác áp lực phòng thi thật, tự động chấm điểm và quy đổi theo thang điểm TOEIC quốc tế 990 (Listening: 5 - 495, Reading: 5 - 495).
+              </p>
+            </div>
+
+            <div className="space-y-4 max-w-md">
+              <div>
+                <label className="block text-xs sm:text-sm font-semibold text-foreground mb-1.5">
+                  Giao diện làm bài
+                </label>
+                <select
+                  value={interfaceMode}
+                  onChange={(e) => setInterfaceMode(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1A2616] text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="default">Mặc định</option>
+                  <option value="two_columns">Giao diện 2 cột (Đọc hiểu)</option>
+                </select>
+              </div>
+
+              <div>
+                <button
+                  type="button"
+                  onClick={handleStartPractice}
+                  className="w-full sm:w-auto px-8 py-2.5 bg-[#2b4c7e] hover:bg-[#1e3a63] active:scale-98 text-white font-bold rounded-md text-sm uppercase tracking-wider shadow-sm transition-all cursor-pointer"
+                >
+                  BẮT ĐẦU THI FULL TEST
+                </button>
+              </div>
+            </div>
           </div>
-        </div>
+        )}
 
-        {/* 6. Configuration Selects (Giống 100% Ảnh 3) */}
-        <div className="space-y-4 max-w-md mb-8">
-          <div>
-            <label className="block text-xs sm:text-sm font-semibold text-foreground mb-1.5">
-              Giới hạn thời gian (Để trống để làm bài không giới hạn)
-            </label>
-            <select
-              value={timeLimit}
-              onChange={(e) => setTimeLimit(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1A2616] text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="">-- Chọn thời gian --</option>
-              <option value="5">5 phút</option>
-              <option value="10">10 phút</option>
-              <option value="15">15 phút</option>
-              <option value="20">20 phút</option>
-              <option value="30">30 phút</option>
-              <option value="45">45 phút</option>
-              <option value="60">60 phút</option>
-              <option value="75">75 phút</option>
-              <option value="90">90 phút</option>
-              <option value="120">120 phút</option>
-              <option value="135">135 phút</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs sm:text-sm font-semibold text-foreground mb-1.5">
-              Giao diện
-            </label>
-            <select
-              value={interfaceMode}
-              onChange={(e) => setInterfaceMode(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1A2616] text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="default">Mặc định</option>
-              <option value="two_columns">Giao diện 2 cột (Đọc hiểu)</option>
-            </select>
-          </div>
-        </div>
-
-        {/* 7. Primary Action Button (Nút LUYỆN TẬP màu #2b4c7e) */}
-        <div>
-          <button
-            type="button"
-            onClick={handleStartPractice}
-            className="w-full sm:w-auto px-8 py-2.5 bg-[#2b4c7e] hover:bg-[#1e3a63] active:scale-98 text-white font-bold rounded-md text-sm uppercase tracking-wider shadow-sm transition-all cursor-pointer"
-          >
-            LUYỆN TẬP
-          </button>
-        </div>
+        {mainTab === 'discuss' && (
+          <ExamDiscussionSection
+            examId={examId}
+            onCommentCountChange={setCommentCount}
+          />
+        )}
       </PageContainer>
     </PageShell>
   );

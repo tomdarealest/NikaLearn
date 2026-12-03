@@ -1,16 +1,18 @@
 "use client";
 
 import { useEffect, useState, useRef, useCallback } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { UserProfile, ActivityData, ProfileTab } from '@/types/profile';
 import ActivityHeatmap from '@/components/ActivityHeatmap';
-import ProfileStats from '@/components/ProfileStats';
+import ExamAccuracyChart from '@/components/ExamAccuracyChart';
+
 import PageContainer from '@/components/PageContainer';
 import AvatarWithProBadge from '@/components/AvatarWithProBadge';
-import { Calendar, Award, Clock, BookOpen, FileText, Globe, Linkedin, Github, Twitter, Facebook, Eye, Heart, MessageCircle, ArrowRight, Settings as SettingsIcon, Bookmark } from 'lucide-react';
+import { Calendar, Award, Clock, BookOpen, FileText, Globe, Linkedin, Github, Twitter, Facebook, Eye, Heart, MessageCircle, ArrowRight, Settings as SettingsIcon, Bookmark, UserX } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import CertificateModal from '@/components/CertificateModal';
+import RoleBadge from '@/components/RoleBadge';
 import { useAuth } from '@/contexts/AuthContext';
 
 // Custom hook for drag-to-scroll functionality with carousel-like behavior
@@ -225,8 +227,53 @@ function useDragToScroll() {
 
 export default function UserProfilePage() {
   const params = useParams();
-  const username = params.username as string;
-  const { user: currentUser } = useAuth();
+  const router = useRouter();
+  const rawParamUsername = (params?.username as string) || '';
+  const paramUsername = decodeURIComponent(rawParamUsername).replace(/^@/, '').trim().toLowerCase();
+  const username = rawParamUsername;
+  const { user: currentUser, isAuthenticated, isLoading: authLoading } = useAuth();
+
+  const userRole = (currentUser?.role || (currentUser as any)?.user_metadata?.role || '').trim().toLowerCase();
+  const currentUsername = (currentUser?.username || '').trim().toLowerCase();
+
+  // Rào quyền truy cập: Chỉ cho phép tài khoản Học viên (student) xem trang tiến độ của chính mình
+  const isAuthorized =
+    !authLoading &&
+    isAuthenticated &&
+    !!currentUser &&
+    userRole !== 'admin' &&
+    userRole !== 'teacher' &&
+    currentUsername === paramUsername;
+
+  // Điều hướng bảo vệ route theo vai trò và quyền sở hữu
+  useEffect(() => {
+    if (authLoading) return;
+
+    // 1. Chưa đăng nhập: Chuyển hướng về trang đăng nhập
+    if (!isAuthenticated || !currentUser) {
+      router.replace('/auth/login');
+      return;
+    }
+
+    // 2. Nếu là Admin: Điều hướng về /admin
+    if (userRole === 'admin') {
+      router.replace('/admin');
+      return;
+    }
+
+    // 3. Nếu là Teacher: Điều hướng về /admin/exams
+    if (userRole === 'teacher') {
+      router.replace('/admin/exams');
+      return;
+    }
+
+    // 4. Nếu là Student nhưng username trên URL không trùng khớp với tài khoản hiện tại:
+    // Chặn xem tiến độ người khác và chuyển hướng về trang cá nhân của chính mình
+    if (currentUsername && paramUsername !== currentUsername) {
+      router.replace(`/${currentUser.username}`);
+      return;
+    }
+  }, [authLoading, isAuthenticated, currentUser, userRole, currentUsername, paramUsername, router]);
 
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [activityData, setActivityData] = useState<ActivityData | null>(null);
@@ -258,13 +305,14 @@ export default function UserProfilePage() {
   ];
 
   useEffect(() => {
-    if (!username) return;
+    // Chỉ tải dữ liệu khi đã xác thực đúng chính chủ học viên
+    if (!isAuthorized || !currentUser?.username) return;
 
     const fetchProfileData = async () => {
       setLoading(true);
       
       // 1. Fetch Profile (Critical)
-      fetch(`/api/users/${username}`)
+      fetch(`/api/users/${encodeURIComponent(currentUser.username)}`)
         .then(res => res.json())
         .then(data => {
           if (!data.success) {
@@ -280,7 +328,7 @@ export default function UserProfilePage() {
         });
 
       // 2. Fetch Activities (Non-critical, load in background)
-      fetch(`/api/users/${username}/activities`)
+      fetch(`/api/users/${encodeURIComponent(currentUser.username)}/activities`)
         .then(res => res.json())
         .then(data => {
           if (data.success) {
@@ -291,12 +339,12 @@ export default function UserProfilePage() {
     };
 
     fetchProfileData();
-  }, [username]);
+  }, [isAuthorized, currentUser?.username]);
 
   // Fetch articles when articles tab is selected
   useEffect(() => {
     const fetchArticles = async () => {
-      if (activeTab !== 'articles' || !profile) return;
+      if (!isAuthorized || activeTab !== 'articles' || !profile) return;
       
       try {
         setArticlesLoading(true);
@@ -314,16 +362,16 @@ export default function UserProfilePage() {
     };
 
     fetchArticles();
-  }, [activeTab, profile]);
+  }, [isAuthorized, activeTab, profile]);
 
   // Fetch enrolled courses when enrolled tab is selected
   useEffect(() => {
     const fetchEnrolledCourses = async () => {
-      if (activeTab !== 'enrolled' || !username) return;
+      if (!isAuthorized || activeTab !== 'enrolled' || !currentUser?.username) return;
       
       try {
         setCoursesLoading(true);
-        const res = await fetch(`/api/users/${username}/courses`);
+        const res = await fetch(`/api/users/${encodeURIComponent(currentUser.username)}/courses`);
         const data = await res.json();
         
         if (data.success && data.data?.courses) {
@@ -337,16 +385,16 @@ export default function UserProfilePage() {
     };
 
     fetchEnrolledCourses();
-  }, [activeTab, username]);
+  }, [isAuthorized, activeTab, currentUser?.username]);
 
   // Fetch completed courses when completed tab is selected
   useEffect(() => {
     const fetchCompletedCourses = async () => {
-      if (activeTab !== 'completed' || !username) return;
+      if (!isAuthorized || activeTab !== 'completed' || !currentUser?.username) return;
       
       try {
         setCompletedCoursesLoading(true);
-        const res = await fetch(`/api/users/${username}/courses?completed=true`);
+        const res = await fetch(`/api/users/${encodeURIComponent(currentUser.username)}/courses?completed=true`);
         const data = await res.json();
         
         if (data.success && data.data?.courses) {
@@ -360,16 +408,16 @@ export default function UserProfilePage() {
     };
 
     fetchCompletedCourses();
-  }, [activeTab, username]);
+  }, [isAuthorized, activeTab, currentUser?.username]);
 
   // Fetch saved articles when saved tab is selected
   useEffect(() => {
     const fetchSavedArticles = async () => {
-      if (activeTab !== 'saved' || !username) return;
+      if (!isAuthorized || activeTab !== 'saved' || !currentUser?.username) return;
       
       try {
         setSavedArticlesLoading(true);
-        const res = await fetch(`/api/users/${username}/saved?limit=12&offset=0`);
+        const res = await fetch(`/api/users/${encodeURIComponent(currentUser.username)}/saved?limit=12&offset=0`);
         const data = await res.json();
         
         if (data.success && data.data?.posts) {
@@ -383,7 +431,21 @@ export default function UserProfilePage() {
     };
 
     fetchSavedArticles();
-  }, [activeTab, username]);
+  }, [isAuthorized, activeTab, currentUser?.username]);
+
+  // Màn hình xác thực quyền truy cập hoặc đang chờ chuyển hướng
+  if (authLoading || !isAuthorized) {
+    return (
+      <PageContainer>
+        <div className="max-w-7xl mx-auto py-16 px-4 flex flex-col items-center justify-center min-h-[60vh]">
+          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary mb-4"></div>
+          <p className="text-sm font-bold text-muted-foreground">
+            Đang xác thực quyền truy cập trang cá nhân...
+          </p>
+        </div>
+      </PageContainer>
+    );
+  }
 
   if (loading) {
     return (
@@ -434,7 +496,7 @@ export default function UserProfilePage() {
         <div className="flex items-center justify-center min-h-[60vh] px-4">
           <div className="bg-white dark:bg-[#1B261A] rounded-2xl border-2 border-[#121212] dark:border-[#2F422B] shadow-[5px_5px_0_#121212] p-8 max-w-md w-full text-center">
             <div className="w-16 h-16 rounded-2xl bg-[#FFD23F] border-2 border-[#121212] shadow-[3px_3px_0_#121212] flex items-center justify-center text-3xl mx-auto mb-4">
-              😔
+              <UserX className="w-8 h-8 text-[#121212]" />
             </div>
             <h1 className="text-2xl font-black text-[#121212] dark:text-white mb-2 tracking-tight">
               Không tìm thấy người dùng
@@ -469,15 +531,10 @@ export default function UserProfilePage() {
             {/* Geometric accents in banner */}
             <div className="absolute inset-0 opacity-15 bg-[radial-gradient(#121212_1.5px,transparent_1.5px)] [background-size:16px_16px]"></div>
             <div className="absolute right-4 top-4 hidden sm:flex items-center gap-2">
-              {profile.membership_type === 'PRO' ? (
-                <span className="px-3 py-1 rounded-full bg-[#FFD23F] text-[#121212] border-2 border-[#121212] shadow-[2px_2px_0_#121212] text-xs font-black uppercase tracking-wider">
-                  ⭐ PRO Member
-                </span>
-              ) : (
-                <span className="px-3 py-1 rounded-full bg-white text-[#121212] border-2 border-[#121212] shadow-[2px_2px_0_#121212] text-xs font-black uppercase tracking-wider">
-                  🎓 Học viên
-                </span>
-              )}
+              <RoleBadge
+                role={profile.role}
+                className="text-xs px-3 py-1 border-2 border-[#121212] shadow-[2px_2px_0_#121212]"
+              />
             </div>
           </div>
 
@@ -506,15 +563,7 @@ export default function UserProfilePage() {
                       </h1>
                       {/* Mobile Badge */}
                       <div className="sm:hidden">
-                        {profile.membership_type === 'PRO' ? (
-                          <span className="px-2.5 py-0.5 rounded-full bg-[#FFD23F] text-[#121212] border-2 border-[#121212] shadow-[1.5px_1.5px_0_#121212] text-[10px] font-black uppercase tracking-wider">
-                            PRO
-                          </span>
-                        ) : (
-                          <span className="px-2.5 py-0.5 rounded-full bg-stone-100 text-[#121212] border-2 border-[#121212] shadow-[1.5px_1.5px_0_#121212] text-[10px] font-black uppercase tracking-wider">
-                            Học viên
-                          </span>
-                        )}
+                        <RoleBadge role={profile.role} />
                       </div>
                     </div>
                     <p className="text-sm sm:text-base font-extrabold text-[#6B8045] dark:text-[#A7D170] mt-0.5">
@@ -547,17 +596,17 @@ export default function UserProfilePage() {
                   <div className="flex flex-wrap gap-2 mb-3.5">
                     {profile.target_score && (
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF3CD] dark:bg-[#3D2C00] border-2 border-[#121212] text-xs font-black text-[#856404] dark:text-[#FFD23F] shadow-[1.5px_1.5px_0_#121212]">
-                        🎯 Mục tiêu TOEIC: {profile.target_score}
+                        Mục tiêu TOEIC: {profile.target_score}
                       </span>
                     )}
                     {profile.university && (
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-stone-100 dark:bg-stone-800 border-2 border-[#121212] dark:border-[#2F422B] text-xs font-black text-stone-800 dark:text-stone-200 shadow-[1.5px_1.5px_0_#121212]">
-                        🏛️ {profile.university}
+                        {profile.university}
                       </span>
                     )}
                     {profile.major && (
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E0F2FE] dark:bg-[#082F49] border-2 border-[#121212] text-xs font-black text-[#0369A1] dark:text-[#38BDF8] shadow-[1.5px_1.5px_0_#121212]">
-                        📚 {profile.major}
+                        {profile.major}
                       </span>
                     )}
                   </div>
@@ -622,7 +671,7 @@ export default function UserProfilePage() {
                   {profile.learning_streak > 0 && (
                     <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF3CD] dark:bg-[#3D2C00] border-2 border-[#121212] text-[#856404] dark:text-[#FFD23F] shadow-[1.5px_1.5px_0_#121212]">
                       <Award className="w-3.5 h-3.5" />
-                      <span>🔥 {profile.learning_streak} ngày streak</span>
+                      <span>{profile.learning_streak} ngày streak</span>
                     </div>
                   )}
                   {profile.total_study_time > 0 && (
@@ -637,10 +686,7 @@ export default function UserProfilePage() {
           </div>
         </div>
 
-        {/* Stats Grid */}
-        <div className="mb-6">
-          <ProfileStats profile={profile} />
-        </div>
+
 
         {/* Activity Heatmap - Always show, even if no data */}
         <div className="mb-6">
@@ -651,667 +697,9 @@ export default function UserProfilePage() {
           />
         </div>
 
-        {/* Tabs */}
-        <div className="bg-white dark:bg-[#1B261A] rounded-2xl border-2 border-[#121212] dark:border-[#2F422B] shadow-[4px_4px_0_#121212] dark:shadow-[4px_4px_0_#0D150C] overflow-hidden">
-          {/* Tab Headers */}
-          <div className="border-b-2 border-[#121212] dark:border-[#2F422B] bg-[#FFFDF9] dark:bg-[#151F14] p-3">
-            <nav className="flex gap-2 overflow-x-auto scrollbar-thin scrollbar-thumb-stone-300 scrollbar-track-stone-100">
-              {tabs.map((tab) => {
-                const isActive = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`
-                      flex-shrink-0 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-black transition-all whitespace-nowrap cursor-pointer
-                      ${
-                        isActive
-                          ? "bg-[#FFD23F] text-[#121212] border-2 border-[#121212] shadow-[2.5px_2.5px_0_#121212] -translate-y-0.5"
-                          : "text-stone-700 dark:text-stone-300 border-2 border-transparent hover:border-[#121212]/30 hover:bg-stone-200/50 dark:hover:bg-stone-800/50"
-                      }
-                    `}
-                  >
-                    {tab.label}
-                    {tab.count !== undefined && (
-                      <span className={`ml-2 px-2 py-0.5 rounded-full text-xs font-black ${
-                        isActive 
-                          ? "bg-[#121212] text-white" 
-                          : "bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-300 dark:border-stone-700"
-                      }`}>
-                        {tab.count}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </nav>
-          </div>
-
-          {/* Tab Content */}
-          <div className="p-6">
-            {activeTab === "enrolled" && (
-              <>
-                {coursesLoading ? (
-                  <div className="flex gap-4 overflow-x-auto pb-4">
-                    {[1, 2, 3].map((i) => (
-                      <div key={i} className="flex-shrink-0 w-80 bg-white dark:bg-[#1B261A] rounded-2xl border-2 border-[#121212]/15 shadow-[3px_3px_0_#121212]/10 overflow-hidden animate-pulse">
-                        <div className="h-40 bg-stone-200 dark:bg-stone-800"></div>
-                        <div className="p-4 space-y-3">
-                          <div className="h-4 bg-stone-200 dark:bg-stone-700 rounded w-3/4"></div>
-                          <div className="h-2 bg-stone-100 dark:bg-stone-800 rounded-full"></div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : enrolledCourses.length > 0 ? (
-                  <div 
-                    ref={coursesDragScroll.scrollContainerRef}
-                    onMouseDown={coursesDragScroll.handleMouseDown}
-                    onMouseMove={coursesDragScroll.handleMouseMove}
-                    onMouseUp={coursesDragScroll.handleMouseUp}
-                    onMouseLeave={coursesDragScroll.handleMouseLeave}
-                    className="flex gap-4 overflow-x-auto pb-4 scrollbar-thin scrollbar-thumb-stone-300 scrollbar-track-stone-100 cursor-grab active:cursor-grabbing"
-                  >
-                    {enrolledCourses.map((course) => {
-                      const progressPercentage = Math.round(course.progress_percentage || 0);
-                      
-                      return (
-                        <Link key={course.id} href={`/learn/${course.slug}`}>
-                          <div className="flex-shrink-0 w-80 h-full bg-white dark:bg-[#1B261A] rounded-2xl border-2 border-[#121212] dark:border-[#2F422B] shadow-[3.5px_3.5px_0_#121212] overflow-hidden flex flex-col cursor-pointer hover:-translate-y-1 hover:shadow-[5px_5px_0_#121212] transition-all">
-                            {/* Thumbnail */}
-                            <div className="h-40 flex-shrink-0 bg-gradient-to-r from-[#6B8045] to-[#46552B] relative border-b-2 border-[#121212] dark:border-[#2F422B]">
-                              {course.thumbnail_url ? (
-                                <Image
-                                  src={course.thumbnail_url}
-                                  alt={course.title}
-                                  fill
-                                  className="object-cover"
-                                />
-                              ) : (
-                                <div className="w-full h-full flex items-center justify-center">
-                                  <BookOpen className="w-12 h-12 text-white/50" />
-                                </div>
-                              )}
-                              {/* Progress Badge */}
-                              {course.is_completed ? (
-                                <div className="absolute top-2.5 right-2.5 bg-[#00E599] text-[#121212] border-2 border-[#121212] shadow-[1.5px_1.5px_0_#121212] px-2.5 py-0.5 rounded-full text-xs font-black">
-                                  ✓ Hoàn thành
-                                </div>
-                              ) : (
-                                <div className="absolute top-2.5 right-2.5 bg-[#FFD23F] text-[#121212] border-2 border-[#121212] shadow-[1.5px_1.5px_0_#121212] px-2.5 py-0.5 rounded-full text-xs font-black">
-                                  {progressPercentage}%
-                                </div>
-                              )}
-                            </div>
-
-                            {/* Content */}
-                            <div className="p-4 flex-1 flex flex-col justify-between min-h-[140px]">
-                              <div>
-                                <p className="text-base font-black text-[#121212] dark:text-white mb-3 line-clamp-2 leading-snug">
-                                  {course.title}
-                                </p>
-
-                                {/* Progress Bar */}
-                                {!course.is_completed && (
-                                  <div className="mb-3">
-                                    <div className="flex items-center justify-between text-xs font-extrabold text-stone-600 dark:text-stone-300 mb-1.5">
-                                      <span>Tiến độ</span>
-                                      <span>{progressPercentage}%</span>
-                                    </div>
-                                    <div className="w-full bg-[#EAE5D9] dark:bg-stone-800 rounded-full h-2.5 border border-[#121212]/20 overflow-hidden">
-                                      <div
-                                        className="bg-[#6B8045] h-full rounded-full transition-all duration-300"
-                                        style={{ width: `${progressPercentage}%` }}
-                                      ></div>
-                                    </div>
-                                  </div>
-                                )}
-                              </div>
-
-                              {/* Enrolled Date */}
-                              <div className="flex items-center gap-1.5 text-xs font-bold text-stone-500 dark:text-stone-400 pt-3 border-t-2 border-stone-100 dark:border-stone-800">
-                                <Calendar className="w-3.5 h-3.5" />
-                                <span>
-                                  {new Date(course.enrolled_at).toLocaleDateString('vi-VN', {
-                                    day: '2-digit',
-                                    month: '2-digit',
-                                    year: 'numeric'
-                                  })}
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="text-center py-14 px-4">
-                    <div className="w-16 h-16 rounded-2xl bg-[#FFD23F] border-2 border-[#121212] shadow-[3px_3px_0_#121212] flex items-center justify-center text-[#121212] mx-auto mb-4">
-                      <BookOpen className="w-8 h-8 stroke-[2.5]" />
-                    </div>
-                    <h3 className="text-xl font-black text-[#121212] dark:text-white mb-2 tracking-tight">
-                      Chưa có khóa học nào
-                    </h3>
-                    <p className="text-stone-600 dark:text-stone-400 font-semibold text-sm max-w-md mx-auto mb-6">
-                      Học viên chưa đăng ký khóa học nào. Hãy khám phá ngay các khóa học chất lượng từ NikaLearn!
-                    </p>
-                    <Link
-                      href="/courses"
-                      className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full border-2 border-[#121212] bg-[#6B8045] hover:bg-[#556834] text-white font-black text-sm shadow-[3px_3px_0_#121212] hover:-translate-y-0.5 hover:shadow-[4px_4px_0_#121212] transition-all"
-                    >
-                      <span>Khám phá khóa học</span>
-                      <ArrowRight className="w-4 h-4 stroke-[2.5]" />
-                    </Link>
-                  </div>
-                )}
-              </>
-            )}
-
-            {activeTab === "completed" && (
-              <>
-                {completedCoursesLoading ? (
-                  <div className="flex gap-4 overflow-x-auto pb-4">
-                    {[1, 2, 3].map((i) => (
-                      <div key={i} className="flex-shrink-0 w-80 bg-white dark:bg-[#1B261A] rounded-2xl border-2 border-[#121212]/15 shadow-[3px_3px_0_#121212]/10 overflow-hidden animate-pulse">
-                        <div className="h-40 bg-stone-200 dark:bg-stone-800"></div>
-                        <div className="p-4 space-y-3">
-                          <div className="h-4 bg-stone-200 dark:bg-stone-700 rounded w-3/4"></div>
-                          <div className="h-2 bg-stone-100 dark:bg-stone-800 rounded-full"></div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : completedCourses.length > 0 ? (
-                  <div 
-                    ref={completedCoursesDragScroll.scrollContainerRef}
-                    onMouseDown={completedCoursesDragScroll.handleMouseDown}
-                    onMouseMove={completedCoursesDragScroll.handleMouseMove}
-                    onMouseUp={completedCoursesDragScroll.handleMouseUp}
-                    onMouseLeave={completedCoursesDragScroll.handleMouseLeave}
-                    className="flex gap-4 overflow-x-auto pb-4 scrollbar-thin scrollbar-thumb-stone-300 scrollbar-track-stone-100 cursor-grab active:cursor-grabbing"
-                  >
-                    {completedCourses.map((course) => {
-                      return (
-                        <Link key={course.id} href={`/learn/${course.slug}`}>
-                          <div className="flex-shrink-0 w-80 h-full bg-white dark:bg-[#1B261A] rounded-2xl border-2 border-[#121212] dark:border-[#2F422B] shadow-[3.5px_3.5px_0_#121212] overflow-hidden flex flex-col cursor-pointer hover:-translate-y-1 hover:shadow-[5px_5px_0_#121212] transition-all">
-                            {/* Thumbnail */}
-                            <div className="h-40 flex-shrink-0 bg-gradient-to-r from-[#6B8045] to-[#46552B] relative border-b-2 border-[#121212] dark:border-[#2F422B]">
-                              {course.thumbnail_url ? (
-                                <Image
-                                  src={course.thumbnail_url}
-                                  alt={course.title}
-                                  fill
-                                  className="object-cover"
-                                />
-                              ) : (
-                                <div className="w-full h-full flex items-center justify-center">
-                                  <BookOpen className="w-12 h-12 text-white/50" />
-                                </div>
-                              )}
-                              {/* Completed Badge */}
-                              <div className="absolute top-2.5 right-2.5 bg-[#00E599] text-[#121212] border-2 border-[#121212] shadow-[1.5px_1.5px_0_#121212] px-2.5 py-0.5 rounded-full text-xs font-black">
-                                ✓ Đã xong
-                              </div>
-                            </div>
-
-                            {/* Content */}
-                            <div className="p-4 flex-1 flex flex-col justify-between min-h-[140px]">
-                              <div>
-                                <p className="text-base font-black text-[#121212] dark:text-white mb-2 line-clamp-2 leading-snug">
-                                  {course.title}
-                                </p>
-
-                                {/* Completed Date */}
-                                <div className="flex items-center gap-1.5 text-xs font-bold text-stone-500 dark:text-stone-400 mb-3">
-                                  <Calendar className="w-3.5 h-3.5" />
-                                  <span>
-                                    {course.completed_at 
-                                      ? `Hoàn thành: ${new Date(course.completed_at).toLocaleDateString('vi-VN', {
-                                          day: '2-digit',
-                                          month: '2-digit',
-                                          year: 'numeric'
-                                        })}`
-                                      : 'Đã hoàn thành'}
-                                  </span>
-                                </div>
-                              </div>
-
-                              {/* View Certificate Button */}
-                              <div className="pt-3 border-t-2 border-stone-100 dark:border-stone-800">
-                                <button
-                                  onClick={(e) => {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    setSelectedCertificate({
-                                      studentName: profile.full_name || profile.username,
-                                      courseName: course.title,
-                                      completionDate: new Date(course.completed_at || Date.now()).toLocaleDateString('vi-VN'),
-                                      instructorName: "NikaLearn Instructor",
-                                      courseDuration: "Unknown Duration"
-                                    });
-                                  }}
-                                  className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-[#FFD23F] hover:bg-[#FFE072] text-[#121212] border-2 border-[#121212] shadow-[2px_2px_0_#121212] rounded-xl text-xs font-black transition-all cursor-pointer"
-                                >
-                                  <Award className="w-4 h-4" />
-                                  <span>Xem chứng chỉ</span>
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="text-center py-14 px-4">
-                    <div className="w-16 h-16 rounded-2xl bg-[#FFD23F] border-2 border-[#121212] shadow-[3px_3px_0_#121212] flex items-center justify-center text-[#121212] mx-auto mb-4">
-                      <Award className="w-8 h-8 stroke-[2.5]" />
-                    </div>
-                    <h3 className="text-xl font-black text-[#121212] dark:text-white mb-2 tracking-tight">
-                      Chưa hoàn thành khóa học nào
-                    </h3>
-                    <p className="text-stone-600 dark:text-stone-400 font-semibold text-sm max-w-md mx-auto mb-6">
-                      Hoàn thành các bài học và bài kiểm tra để nhận chứng chỉ tốt nghiệp từ NikaLearn!
-                    </p>
-                    <button
-                      onClick={() => setActiveTab('enrolled')}
-                      className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full border-2 border-[#121212] bg-[#FFD23F] hover:bg-[#FFE072] text-[#121212] font-black text-sm shadow-[3px_3px_0_#121212] hover:-translate-y-0.5 hover:shadow-[4px_4px_0_#121212] transition-all cursor-pointer"
-                    >
-                      <span>Xem khóa đang học</span>
-                    </button>
-                  </div>
-                )}
-              </>
-            )}
-
-            {activeTab === "certificates" && (
-              <>
-                {completedCoursesLoading ? (
-                  <div className="flex gap-4 overflow-x-auto pb-4">
-                    {[1, 2, 3].map((i) => (
-                      <div key={i} className="flex-shrink-0 w-80 bg-white dark:bg-[#1B261A] rounded-2xl border-2 border-[#121212]/15 shadow-[3px_3px_0_#121212]/10 overflow-hidden animate-pulse">
-                        <div className="h-40 bg-stone-200 dark:bg-stone-800"></div>
-                        <div className="p-4 space-y-3">
-                          <div className="h-4 bg-stone-200 dark:bg-stone-700 rounded w-3/4"></div>
-                          <div className="h-2 bg-stone-100 dark:bg-stone-800 rounded-full"></div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : completedCourses.length > 0 ? (
-                  <div 
-                    className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
-                  >
-                    {completedCourses.map((course) => {
-                      return (
-                        <div key={course.id} className="bg-white dark:bg-[#1B261A] rounded-2xl border-2 border-[#121212] dark:border-[#2F422B] shadow-[3.5px_3.5px_0_#121212] overflow-hidden hover:-translate-y-1 hover:shadow-[5px_5px_0_#121212] transition-all">
-                          {/* Certificate Preview */}
-                          <div 
-                            className="relative h-48 bg-[#FFF8E7] dark:bg-[#253323] border-b-2 border-[#121212] dark:border-[#2F422B] flex items-center justify-center p-4 group cursor-pointer"
-                            onClick={() => {
-                              setSelectedCertificate({
-                                studentName: profile.full_name || profile.username,
-                                courseName: course.title,
-                                completionDate: new Date(course.completed_at || Date.now()).toLocaleDateString('vi-VN'),
-                                instructorName: "NikaLearn Instructor",
-                                courseDuration: "Unknown Duration"
-                              });
-                            }}
-                          >
-                            <div className="absolute inset-4 border-2 border-dashed border-[#CA8A04]/40 rounded-xl pointer-events-none"></div>
-                            <div className="text-center relative z-10">
-                              <Award className="w-12 h-12 text-[#CA8A04] mx-auto mb-2 stroke-[2.5]" />
-                              <div className="text-[10px] font-black uppercase tracking-widest text-[#856404] dark:text-[#FFD23F]">Chứng nhận tốt nghiệp</div>
-                              <div className="font-black text-[#121212] dark:text-white mt-1 line-clamp-1 px-4">{course.title}</div>
-                            </div>
-                            
-                            {/* Hover Overlay */}
-                            <div className="absolute inset-0 bg-[#121212]/75 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                              <span className="text-[#FFD23F] font-black flex items-center gap-2 text-sm">
-                                <Eye className="w-5 h-5 stroke-[2.5]" />
-                                Mở toàn màn hình
-                              </span>
-                            </div>
-                          </div>
-
-                          {/* Content */}
-                          <div className="p-4">
-                            <h3 className="font-black text-[#121212] dark:text-white mb-2 line-clamp-1">{course.title}</h3>
-                            <div className="flex items-center justify-between text-xs font-bold text-stone-500 dark:text-stone-400">
-                              <span>Cấp: {new Date(course.completed_at || Date.now()).toLocaleDateString('vi-VN')}</span>
-                              <button 
-                                onClick={() => {
-                                  setSelectedCertificate({
-                                    studentName: profile.full_name || profile.username,
-                                    courseName: course.title,
-                                    completionDate: new Date(course.completed_at || Date.now()).toLocaleDateString('vi-VN'),
-                                    instructorName: "NikaLearn Instructor",
-                                    courseDuration: "Unknown Duration"
-                                  });
-                                }}
-                                className="px-3 py-1 bg-[#FFD23F] text-[#121212] border-2 border-[#121212] shadow-[1.5px_1.5px_0_#121212] rounded-lg font-black hover:-translate-y-0.5 transition-all cursor-pointer"
-                              >
-                                Xem chứng chỉ
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="text-center py-14 px-4">
-                    <div className="w-16 h-16 rounded-2xl bg-[#FFD23F] border-2 border-[#121212] shadow-[3px_3px_0_#121212] flex items-center justify-center text-[#121212] mx-auto mb-4">
-                      <Award className="w-8 h-8 stroke-[2.5]" />
-                    </div>
-                    <h3 className="text-xl font-black text-[#121212] dark:text-white mb-2 tracking-tight">
-                      Chưa có chứng chỉ nào
-                    </h3>
-                    <p className="text-stone-600 dark:text-stone-400 font-semibold text-sm max-w-md mx-auto mb-6">
-                      Hoàn thành trọn vẹn một khóa học để sở hữu chứng chỉ hoàn thành từ NikaLearn!
-                    </p>
-                  </div>
-                )}
-              </>
-            )}
-
-            {activeTab === "articles" && (
-              <>
-                {articlesLoading ? (
-                  <div className="flex gap-4 overflow-x-auto pb-4">
-                    {[1, 2, 3].map((i) => (
-                      <div key={i} className="flex-shrink-0 w-80 bg-white dark:bg-[#1B261A] rounded-2xl border-2 border-[#121212]/15 shadow-[3px_3px_0_#121212]/10 overflow-hidden animate-pulse">
-                        <div className="h-40 bg-stone-200 dark:bg-stone-800"></div>
-                        <div className="p-4 space-y-3">
-                          <div className="h-4 bg-stone-200 dark:bg-stone-700 rounded w-3/4"></div>
-                          <div className="h-4 bg-stone-200 dark:bg-stone-700 rounded"></div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : articles.length > 0 ? (
-                  <div 
-                    ref={articlesDragScroll.scrollContainerRef}
-                    onMouseDown={articlesDragScroll.handleMouseDown}
-                    onMouseMove={articlesDragScroll.handleMouseMove}
-                    onMouseUp={articlesDragScroll.handleMouseUp}
-                    onMouseLeave={articlesDragScroll.handleMouseLeave}
-                    className="flex gap-4 overflow-x-auto pb-4 scrollbar-thin scrollbar-thumb-stone-300 scrollbar-track-stone-100 cursor-grab active:cursor-grabbing"
-                  >
-                    {articles.map((article) => {
-                      const getCategories = (categoryNames: string | null) => {
-                        if (!categoryNames) return [];
-                        return categoryNames.split(", ").filter((c) => c).slice(0, 2);
-                      };
-
-                      const formatDate = (dateString: string) => {
-                        const date = new Date(dateString);
-                        return date.toLocaleDateString("vi-VN", {
-                          day: "2-digit",
-                          month: "2-digit",
-                          year: "numeric",
-                        });
-                      };
-
-                      return (
-                        <Link key={article.id} href={`/articles/${article.slug}`}>
-                          <div className="flex-shrink-0 w-80 h-full bg-white dark:bg-[#1B261A] rounded-2xl border-2 border-[#121212] dark:border-[#2F422B] shadow-[3.5px_3.5px_0_#121212] overflow-hidden flex flex-col cursor-pointer hover:-translate-y-1 hover:shadow-[5px_5px_0_#121212] transition-all">
-                            {/* Cover Image */}
-                            <div className="h-40 flex-shrink-0 bg-gradient-to-r from-[#6B8045] to-[#46552B] relative border-b-2 border-[#121212] dark:border-[#2F422B]">
-                              {article.cover_image ? (
-                                <Image
-                                  src={article.cover_image}
-                                  alt={article.title}
-                                  fill
-                                  className="object-cover"
-                                />
-                              ) : (
-                                <div className="w-full h-full flex items-center justify-center">
-                                  <FileText className="w-12 h-12 text-white/50" />
-                                </div>
-                              )}
-                            </div>
-
-                            {/* Content */}
-                            <div className="p-4 flex-1 flex flex-col min-h-[180px]">
-                              {/* Categories */}
-                              {article.category_names && (
-                                <div className="flex flex-wrap gap-1.5 mb-2">
-                                  {getCategories(article.category_names).map((cat, idx) => (
-                                    <span
-                                      key={idx}
-                                      className="px-2.5 py-0.5 bg-[#FFF3CD] text-[#856404] border border-[#121212]/30 rounded-full text-[11px] font-black"
-                                    >
-                                      {cat}
-                                    </span>
-                                  ))}
-                                </div>
-                              )}
-
-                              {/* Title */}
-                              <p className="text-base font-black text-[#121212] dark:text-white mb-2 line-clamp-2 leading-snug">
-                                {article.title}
-                              </p>
-
-                              {/* Excerpt */}
-                              <p className="text-stone-600 dark:text-stone-400 font-medium text-xs mb-3 line-clamp-2 flex-1">
-                                {article.excerpt}
-                              </p>
-
-                              {/* Author & Date */}
-                              <div className="flex items-center justify-between text-xs font-bold text-stone-500 dark:text-stone-400 mb-2 pb-2 border-b-2 border-stone-100 dark:border-stone-800">
-                                <div className="flex items-center gap-1.5">
-                                  {article.avatar_url ? (
-                                    <Image
-                                      src={article.avatar_url}
-                                      alt={article.full_name}
-                                      width={20}
-                                      height={20}
-                                      className="rounded-full border border-[#121212]"
-                                    />
-                                  ) : (
-                                    <div className="w-5 h-5 rounded-full bg-[#6B8045] flex items-center justify-center text-white text-[10px] font-black">
-                                      {article.full_name?.charAt(0) || 'U'}
-                                    </div>
-                                  )}
-                                  <span className="font-extrabold text-stone-800 dark:text-stone-200">{article.full_name}</span>
-                                </div>
-                                <span>{formatDate(article.published_at)}</span>
-                              </div>
-
-                              {/* Stats */}
-                              <div className="flex items-center gap-3 text-xs font-black text-stone-600 dark:text-stone-400">
-                                <div className="flex items-center gap-1">
-                                  <Eye className="w-3.5 h-3.5" />
-                                  <span>{article.view_count || 0}</span>
-                                </div>
-                                <div className="flex items-center gap-1">
-                                  <Heart className="w-3.5 h-3.5" />
-                                  <span>{article.like_count || 0}</span>
-                                </div>
-                                <div className="flex items-center gap-1">
-                                  <MessageCircle className="w-3.5 h-3.5" />
-                                  <span>{article.comment_count || 0}</span>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="text-center py-14 px-4">
-                    <div className="w-16 h-16 rounded-2xl bg-[#FFD23F] border-2 border-[#121212] shadow-[3px_3px_0_#121212] flex items-center justify-center text-[#121212] mx-auto mb-4">
-                      <FileText className="w-8 h-8 stroke-[2.5]" />
-                    </div>
-                    <h3 className="text-xl font-black text-[#121212] dark:text-white mb-2 tracking-tight">
-                      Chưa có bài viết nào
-                    </h3>
-                    <p className="text-stone-600 dark:text-stone-400 font-semibold text-sm max-w-md mx-auto mb-6">
-                      Chia sẻ kiến thức lập trình, kinh nghiệm phỏng vấn và mẹo học tập của bạn cùng cộng đồng!
-                    </p>
-                    <Link
-                      href="/write"
-                      className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full border-2 border-[#121212] bg-[#6B8045] hover:bg-[#556834] text-white font-black text-sm shadow-[3px_3px_0_#121212] hover:-translate-y-0.5 hover:shadow-[4px_4px_0_#121212] transition-all"
-                    >
-                      <span>Viết bài đầu tiên</span>
-                      <ArrowRight className="w-4 h-4 stroke-[2.5]" />
-                    </Link>
-                  </div>
-                )}
-              </>
-            )}
-
-            {activeTab === "saved" && (
-              <>
-                {savedArticlesLoading ? (
-                  <div className="flex gap-4 overflow-x-auto pb-4">
-                    {[1, 2, 3].map((i) => (
-                      <div key={i} className="flex-shrink-0 w-80 bg-white dark:bg-[#1B261A] rounded-2xl border-2 border-[#121212]/15 shadow-[3px_3px_0_#121212]/10 overflow-hidden animate-pulse">
-                        <div className="h-40 bg-stone-200 dark:bg-stone-800"></div>
-                        <div className="p-4 space-y-3">
-                          <div className="h-4 bg-stone-200 dark:bg-stone-700 rounded w-3/4"></div>
-                          <div className="h-4 bg-stone-200 dark:bg-stone-700 rounded"></div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : savedArticles.length > 0 ? (
-                  <div 
-                    ref={savedArticlesDragScroll.scrollContainerRef}
-                    onMouseDown={savedArticlesDragScroll.handleMouseDown}
-                    onMouseMove={savedArticlesDragScroll.handleMouseMove}
-                    onMouseUp={savedArticlesDragScroll.handleMouseUp}
-                    onMouseLeave={savedArticlesDragScroll.handleMouseLeave}
-                    className="flex gap-4 overflow-x-auto pb-4 scrollbar-thin scrollbar-thumb-stone-300 scrollbar-track-stone-100 cursor-grab active:cursor-grabbing"
-                  >
-                    {savedArticles.map((article) => {
-                      const getCategories = (categoryNames: string | null) => {
-                        if (!categoryNames) return [];
-                        return categoryNames.split(", ").filter((c) => c).slice(0, 2);
-                      };
-
-                      const formatDate = (dateString: string) => {
-                        const date = new Date(dateString);
-                        return date.toLocaleDateString("vi-VN", {
-                          day: "2-digit",
-                          month: "2-digit",
-                          year: "numeric",
-                        });
-                      };
-
-                      return (
-                        <Link key={article.id} href={`/articles/${article.slug}`}>
-                          <div className="flex-shrink-0 w-80 h-full bg-white dark:bg-[#1B261A] rounded-2xl border-2 border-[#121212] dark:border-[#2F422B] shadow-[3.5px_3.5px_0_#121212] overflow-hidden flex flex-col cursor-pointer hover:-translate-y-1 hover:shadow-[5px_5px_0_#121212] transition-all">
-                            {/* Cover Image */}
-                            <div className="h-40 flex-shrink-0 bg-gradient-to-r from-[#6B8045] to-[#46552B] relative border-b-2 border-[#121212] dark:border-[#2F422B]">
-                              {article.cover_image ? (
-                                <Image
-                                  src={article.cover_image}
-                                  alt={article.title}
-                                  fill
-                                  className="object-cover"
-                                />
-                              ) : (
-                                <div className="w-full h-full flex items-center justify-center">
-                                  <FileText className="w-12 h-12 text-white/50" />
-                                </div>
-                              )}
-                            </div>
-
-                            {/* Content */}
-                            <div className="p-4 flex-1 flex flex-col min-h-[180px]">
-                              {/* Categories */}
-                              {article.category_names && (
-                                <div className="flex flex-wrap gap-1.5 mb-2">
-                                  {getCategories(article.category_names).map((cat, idx) => (
-                                    <span
-                                      key={idx}
-                                      className="px-2.5 py-0.5 bg-[#FFF3CD] text-[#856404] border border-[#121212]/30 rounded-full text-[11px] font-black"
-                                    >
-                                      {cat}
-                                    </span>
-                                  ))}
-                                </div>
-                              )}
-
-                              {/* Title */}
-                              <p className="text-base font-black text-[#121212] dark:text-white mb-2 line-clamp-2 leading-snug">
-                                {article.title}
-                              </p>
-
-                              {/* Excerpt */}
-                              <p className="text-stone-600 dark:text-stone-400 font-medium text-xs mb-3 line-clamp-2 flex-1">
-                                {article.excerpt}
-                              </p>
-
-                              {/* Author & Date */}
-                              <div className="flex items-center justify-between text-xs font-bold text-stone-500 dark:text-stone-400 mb-2 pb-2 border-b-2 border-stone-100 dark:border-stone-800">
-                                <div className="flex items-center gap-1.5">
-                                  {article.avatar_url ? (
-                                    <Image
-                                      src={article.avatar_url}
-                                      alt={article.full_name}
-                                      width={20}
-                                      height={20}
-                                      className="rounded-full border border-[#121212]"
-                                    />
-                                  ) : (
-                                    <div className="w-5 h-5 rounded-full bg-[#6B8045] flex items-center justify-center text-white text-[10px] font-black">
-                                      {article.full_name?.charAt(0) || 'U'}
-                                    </div>
-                                  )}
-                                  <span className="font-extrabold text-stone-800 dark:text-stone-200">{article.full_name}</span>
-                                </div>
-                                <span>{formatDate(article.published_at)}</span>
-                              </div>
-
-                              {/* Stats */}
-                              <div className="flex items-center gap-3 text-xs font-black text-stone-600 dark:text-stone-400">
-                                <div className="flex items-center gap-1">
-                                  <Eye className="w-3.5 h-3.5" />
-                                  <span>{article.view_count || 0}</span>
-                                </div>
-                                <div className="flex items-center gap-1">
-                                  <Heart className="w-3.5 h-3.5" />
-                                  <span>{article.like_count || 0}</span>
-                                </div>
-                                <div className="flex items-center gap-1">
-                                  <MessageCircle className="w-3.5 h-3.5" />
-                                  <span>{article.comment_count || 0}</span>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="text-center py-14 px-4">
-                    <div className="w-16 h-16 rounded-2xl bg-[#FFD23F] border-2 border-[#121212] shadow-[3px_3px_0_#121212] flex items-center justify-center text-[#121212] mx-auto mb-4">
-                      <Bookmark className="w-8 h-8 stroke-[2.5]" />
-                    </div>
-                    <h3 className="text-xl font-black text-[#121212] dark:text-white mb-2 tracking-tight">
-                      Chưa lưu bài viết nào
-                    </h3>
-                    <p className="text-stone-600 dark:text-stone-400 font-semibold text-sm max-w-md mx-auto mb-6">
-                      Lưu trữ các bài viết hay để dễ dàng tra cứu và ôn tập kiến thức bất cứ khi nào!
-                    </p>
-                    <Link
-                      href="/articles"
-                      className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full border-2 border-[#121212] bg-[#6B8045] hover:bg-[#556834] text-white font-black text-sm shadow-[3px_3px_0_#121212] hover:-translate-y-0.5 hover:shadow-[4px_4px_0_#121212] transition-all"
-                    >
-                      <span>Khám phá bài viết</span>
-                      <ArrowRight className="w-4 h-4 stroke-[2.5]" />
-                    </Link>
-                  </div>
-                )}
-              </>
-            )}
-          </div>
+        {/* Exam Accuracy Chart */}
+        <div className="mb-6">
+          <ExamAccuracyChart username={currentUser?.username || username} />
         </div>
       </div>
       {/* Certificate Modal */}

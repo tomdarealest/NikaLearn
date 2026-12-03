@@ -1,0 +1,90 @@
+[
+  {
+    "id": "39eb4643-5ebd-4e5c-aee1-4442f656d824",
+    "exam_id": "9c9d5c03-4a2a-48cd-9c51-debe6d76522a",
+    "exam_title": "TOEIC Test 1",
+    "parent_id": "dd7b9578-aacf-41ba-a6e3-f644788bfb8e",
+    "user_id": "00000000-0000-0000-0000-000000000003",
+    "user_name": "Giáo viên",
+    "user_role": "teacher",
+    "content": "hh",
+    "created_at": "2026-11-19T09:18:52.437Z"
+  },
+  {
+    "id": "edb2d872-f620-42e1-b2c0-7b6947c398d9",
+    "exam_id": "9c9d5c03-4a2a-48cd-9c51-debe6d76522a",
+    "parent_id": "dd7b9578-aacf-41ba-a6e3-f644788bfb8e",
+    "user_id": "00000000-0000-0000-0000-000000000002",
+    "user_name": "Quản trị viên Hệ thống",
+    "user_role": "admin",
+    "content": "a",
+    "created_at": "2026-11-17T09:59:59.968Z",
+    "exam_title": "TOEIC Test 1"
+  },
+  {
+    "id": "e26f893f-a80b-4774-bdd1-c62964c78ecc",
+    "exam_id": "9c9d5c03-4a2a-48cd-9c51-debe6d76522a",
+    "parent_id": "dd7b9578-aacf-41ba-a6e3-f644788bfb8e",
+    "user_id": "00000000-0000-0000-0000-000000000002",
+    "user_name": "Quản trị viên Hệ thống",
+    "user_role": "admin",
+    "content": "ádasd",
+    "created_at": "2026-11-17T09:58:46.143Z",
+    "exam_title": "TOEIC Test 1"
+  },
+  {
+    "id": "dd7b9578-aacf-41ba-a6e3-f644788bfb8e",
+    "exam_id": "9c9d5c03-4a2a-48cd-9c51-debe6d76522a",
+    "parent_id": null,
+    "user_id": "00000000-0000-0000-0000-000000000002",
+    "user_name": "Quản trị viên Hệ thống",
+    "user_role": "admin",
+    "content": "ádasdasd",
+    "created_at": "2026-11-17T09:58:41.682Z",
+    "exam_title": "TOEIC Test 1"
+  },
+  {
+    "id": "3d69fbe0-4099-4c0d-9e6a-c559e201e0cf",
+    "exam_id": "toeic-test-1",
+    "parent_id": "c1000000-0000-0000-0000-000000000001",
+    "user_id": "00000000-0000-0000-0000-000000000002",
+    "user_name": "Quản trị viên Hệ thống",
+    "user_role": "admin",
+    "content": "ádasd",
+    "created_at": "2026-11-17T09:58:22.114Z",
+    "exam_title": "TOEIC Test 1"
+  },
+  {
+    "id": "c1000000-0000-0000-0000-000000000001",
+    "exam_id": "toeic-test-1",
+    "parent_id": null,
+    "user_id": "00000000-0000-0000-0000-000000000005",
+    "user_name": "Trần Phú Quốc",
+    "user_role": "student",
+    "content": "Phần nghe Part 3 ở đoạn hội thoại số 41-43 có giọng đọc Anh - Úc hơi nhanh một chút, các bạn nhớ chú ý keyword lúc người nói bắt đầu chuyển chủ đề nhé!",
+    "created_at": "2026-11-15T09:53:22.924Z",
+    "exam_title": "TOEIC Test 1"
+  },
+  {
+    "id": "c1000000-0000-0000-0000-000000000002",
+    "exam_id": "toeic-test-1",
+    "parent_id": "c1000000-0000-0000-0000-000000000001",
+    "user_id": "00000000-0000-0000-0000-000000000003",
+    "user_name": "Giáo viên NikaLearn",
+    "user_role": "teacher",
+    "content": "Cảm ơn góp ý của em nhé! Đúng là Part 3 đề này có accent Anh - Úc khá đặc trưng. Thầy cô đã cập nhật giải thích chi tiết và transcript chuẩn để các em luyện nghe lại từng câu dễ hơn.",
+    "created_at": "2026-11-16T15:53:22.924Z",
+    "exam_title": "TOEIC Test 1"
+  },
+  {
+    "id": "c1000000-0000-0000-0000-000000000003",
+    "exam_id": "toeic-test-1",
+    "parent_id": null,
+    "user_id": "00000000-0000-0000-0000-000000000006",
+    "user_name": "Nguyễn Văn Học Viên",
+    "user_role": "student",
+    "content": "Câu 131 Part 6 chọn đáp án B hay C vậy ạ? Mình phân vân giữa thì hiện tại hoàn thành và quá khứ đơn vì có trạng từ thời gian đi kèm.",
+    "created_at": "2026-11-17T04:53:22.924Z",
+    "exam_title": "TOEIC Test 1"
+  }
+]

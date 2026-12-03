@@ -823,7 +823,7 @@ export default function AuthModal({
                       {devOtp && (
                         <div className="bg-[#FEF3C7] border-2 border-[#121212] p-3 rounded-xl shadow-[2px_2px_0_#121212] text-center space-y-1.5 animate-in fade-in">
                           <p className="text-[11px] font-black text-amber-950 flex items-center justify-center gap-1 uppercase tracking-wider">
-                            <span>💡</span> [Chế độ thử nghiệm Dev]
+                            [Chế độ thử nghiệm Dev]
                           </p>
                           <p className="text-xs text-slate-800 font-semibold">
                             Mã OTP tạo tự động:{" "}
@@ -837,7 +837,7 @@ export default function AuthModal({
                               onClick={() => setOtpCode(devOtp)}
                               className="text-[11px] font-black text-[#6B8045] hover:text-[#1A2616] underline cursor-pointer"
                             >
-                              👉 Bấm vào đây để tự động điền mã
+                              Bấm vào đây để tự động điền mã
                             </button>
                           </div>
                         </div>
@@ -845,7 +845,7 @@ export default function AuthModal({
 
                       {!devOtp && (
                         <div className="bg-[#F7F4EB] border border-[#121212]/20 p-2.5 rounded-xl text-center text-[11px] text-slate-600 font-medium">
-                          📌 Ở môi trường phát triển (Local), mã OTP đang được hiển thị tại <strong>cửa sổ Terminal</strong> (nơi bạn chạy lệnh <code className="bg-slate-200 px-1 py-0.5 rounded text-[#121212]">npm run dev</code>).
+                          Ở môi trường phát triển (Local), mã OTP đang được hiển thị tại <strong>cửa sổ Terminal</strong> (nơi bạn chạy lệnh <code className="bg-slate-200 px-1 py-0.5 rounded text-[#121212]">npm run dev</code>).
                         </div>
                       )}
 

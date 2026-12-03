@@ -236,7 +236,7 @@ export default function AskQuestionModal({
                 {/* Markdown Tips */}
                 {!isPreview && (
                   <div className="mt-3 p-3 bg-slate-800/30 border border-slate-700/50 rounded-lg text-xs text-slate-400 space-y-1">
-                    <p className="font-medium text-slate-300">💡 Hướng dẫn định dạng Markdown:</p>
+                    <p className="font-medium text-slate-300">Hướng dẫn định dạng Markdown:</p>
                     <ul className="space-y-0.5 ml-4">
                       <li>• **Chữ đậm** hoặc *Chữ nghiêng*</li>
                       <li>• `code inline` hoặc ```code block```</li>

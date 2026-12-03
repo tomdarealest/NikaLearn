@@ -18,7 +18,7 @@ const updateUserSchema = z.object({
     .max(100)
     .optional()
     .or(z.literal('')),
-  role: z.enum(['admin', 'student']).optional(),
+  role: z.enum(['admin', 'student', 'teacher']).optional(),
   is_active: z.boolean().optional(),
   membership_type: z.enum(['FREE', 'PRO']).optional(),
 });
@@ -66,7 +66,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     if (data.role !== undefined) {
       patch.role = data.role;
       if (data.membership_type === undefined) {
-        patch.membership_type = data.role === 'admin' ? 'PRO' : 'FREE';
+        patch.membership_type = (data.role === 'admin' || data.role === 'teacher') ? 'PRO' : 'FREE';
       }
     }
     if (data.membership_type !== undefined) patch.membership_type = data.membership_type;

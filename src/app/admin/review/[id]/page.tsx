@@ -173,7 +173,7 @@ export default function AdminReviewDetailPage() {
           </p>
           {topic.description && (
             <p className="text-sm text-slate-700 mt-2 bg-[#F6F7F2] p-2.5 rounded-lg border border-[#121212]/20 font-medium max-w-2xl">
-              💡 {topic.description}
+              {topic.description}
             </p>
           )}
         </div>
@@ -317,7 +317,7 @@ export default function AdminReviewDetailPage() {
                     <div className="flex items-center justify-between pt-3 border-t border-slate-300 text-xs text-slate-500">
                       <span>Đáp án: <strong className="text-black">{previewCard.fill_answer}</strong></span>
                       <span className="italic truncate max-w-[200px]" title={previewCard.image_prompt}>
-                        🎨 {previewCard.image_prompt}
+                        Prompt: {previewCard.image_prompt}
                       </span>
                     </div>
                   </div>

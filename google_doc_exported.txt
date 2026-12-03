@@ -1,0 +1,96 @@
+﻿CHỨC NĂNG DÀNH CHO HỌC VIÊN
+Module Tài khoản
+* Đăng ký tài khoản: tạo tài khoản mới bằng email hoặc số điện thoại
+* Đăng ký tài khoản sử dụng Oauth2: đăng ký tài khoản bằng Google
+* Xác thực tài khoản: nhập mã OTP về email 
+* Đăng nhập: người dùng truy cập vào hệ thống
+* Đăng xuất: người dùng đăng xuất khỏi hệ thống
+* Quên mật khẩu & reset mật khẩu: lấy lại quyền truy cập khi quên mật khẩu.
+* Đổi mật khẩu: người dùng buộc phải đăng nhập vào để đổi mật khẩu
+* Cập nhật hồ sơ cá nhân: Cập nhật hồ sơ (tên, trường, ngành, mục tiêu điểm)
+* Cập nhật hình ảnh đại diện: người dùng chỉnh sửa hình ảnh đại diện của mình
+* Xem lịch sử thi: người dùng xem lại lịch sử thi và điểm thi của họ
+* Audit log: ghi lại các công việc của người dùng thực làm gì, lúc nào trên hệ thống
+* Gửi thông báo: nhận thông báo về điểm thi
+* Chọn bài thi luyện: TOEIC L&R (mặc định), mở rộng S&W (nếu có)
+* Thiết lập mục tiêu theo mốc (500/650/785/900+) & deadline
+________________
+ Module Học và luyện tập
+   * Từ vựng và ngữ pháp TOEIC
+   * Học theo chủ đề (Kinh doanh, Du lịch, Văn phòng…).
+   * Flashcard + gamification (quiz nhanh).
+   * Mini-quiz từ vựng/ngữ pháp theo chủ đề & lỗi hay gặp
+   * AI gợi ý từ vựng hay sai, ôn tập theo phương pháp Spaced Repetition.
+   * Luyện phát âm & Nói
+   * Ghi âm đọc theo câu/đoạn, chấm phát âm (IPA, trọng âm, ngữ điệu)
+   * Shadowing câu từ Parts 3–4, so sánh waveform/intonation
+   * Luyện nghe (Listening)
+   * Part 1 – Photographs: xem ảnh, nghe mô tả, chọn đáp án
+   * Part 2 – Question–Response: nghe câu hỏi/ngắn, chọn đáp án phù hợp
+   * Part 3 – Conversations & Part 4 – Talks: nghe đoạn dài, trả lời nhiều câu
+   * Điều chỉnh tốc độ phát, tua lùi 5–10s (chỉ trong chế độ luyện)
+   * Transcript/Subtitle: ẩn trong lúc làm, mở sau khi review
+   * Highlight từ/cụm bị nghe sai, luyện shadowing theo câu/khoảng A–B
+   * Luyện đọc (Reading)
+   * Part 5 – Incomplete Sentences: điền ngữ pháp/từ vựng
+   * Part 6 – Text Completion: điền vào đoạn văn
+   * Part 7 – Reading Comprehension: 1/2/3 đoạn, câu hỏi suy luận/chi tiết
+   * Timer theo Part, chặn copy/paste trong luồng thi thử
+   * Gợi ý chiến lược: skimming, scanning, loại trừ, quản lý thời gian
+Module thi thử TOEIC
+   * Thi full 200 câu/120 phút theo format TOEIC L&R chuẩn
+   * Chế độ proctor nhẹ: toàn màn hình, cảnh báo rời tab; không transcript
+   * Kết quả ngay: điểm ước lượng Listening/Reading & tổng
+   * Review chi tiết: lời giải, transcript, thống kê câu dễ/khó
+Module Kế hoạch học & Nhắc việc (Plan & Reminder)
+   * Lịch học tuần, mục tiêu bài/ngày; đồng bộ Google/Apple Calendar
+   * Nhắc nhở qua push/email/SMS; cảnh báo lệch kế hoạch
+________________
+Module Dashboard & Phân tích tiến bộ
+      * Heatmap học tập, thời gian luyện theo kỹ năng
+      * Tỉ lệ đúng theo Part/chủ đề ngữ pháp/từ vựng
+      * Đường cong điểm theo thời gian & xác suất đạt mục tiêu vào deadline
+      * Đề xuất next best action (bài/part nên làm tiếp)
+Module Cộng đồng & Thử thách
+      * Bảng xếp hạng theo lớp/khoa/trường
+      * Challenge tuần: chuỗi ngày học (streak), mini-game từ vựng
+      * Thảo luận theo bài/đề, báo cáo câu hỏi có vấn đề
+________________
+
+
+Chức năng cho Giáo viên/Trợ giảng (tuỳ chọn)
+Module Lớp học & Theo dõi
+      * Tạo lớp/nhóm, mời sinh viên bằng link/mã
+      * Gán lộ trình/đề bắt buộc cho lớp, đặt deadline
+      * Dashboard lớp: tiến độ, lỗi phổ biến, phân phối điểm theo Part
+Module Góp ý & Đánh giá
+      * Xem kết quả/chi tiết bài của SV (khi SV cho phép)
+      * Bình luận
+Module Soạn & Quản lý đề
+      * Tạo đề Part 1–7, tagging (từ vựng/ngữ pháp/chủ đề)
+      * Viết lời giải chi tiết, transcript chuẩn hoá
+      * Upload audio, ảnh Part 1, định thời điểm câu hỏi
+Module Chất lượng & Cân bằng độ khó
+      * Thống kê tỉ lệ đúng – chỉnh độ khó, chống lặp/nhái nội dung
+      * Kiểm tra bản quyền tư liệu âm thanh/hình ảnh
+________________
+________________
+
+
+Chức năng Quản trị viên (Admin)
+         * Quản lý người dùng.
+         * Quản lý ngân hàng đề thi (Listening, Reading).
+         * Quản lý nội dung từ vựng/ngữ pháp.
+         * Xem báo cáo: số người học, tỉ lệ đỗ mục tiêu, dữ liệu AI phân tích.
+________________
+
+
+Module Ứng dụng AI trong hệ thống
+         1. AI Chatbot TOEIC Tutor
+         * Trả lời thắc mắc về ngữ pháp, từ vựng.
+         * Giải thích đáp án đề thi.
+
+
+
+
+Tự động cắt nhỏ đề thi dài thành bài luyện 15 phút: AI tự chia 200 câu hỏi thành các mini-test ngắn theo đúng điểm yếu của sinh viên, giúp ôn nhanh trên điện thoại mọi lúc mọi nơi mà không bị nản.

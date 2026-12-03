@@ -27,7 +27,7 @@ const createUserSchema = z.object({
     .regex(/^[a-zA-Z0-9_]+$/, 'Tên đăng nhập chỉ chứa chữ, số và dấu gạch dưới'),
   email: z.string().email('Email không hợp lệ').max(255),
   password: z.string().min(6, 'Mật khẩu phải có ít nhất 6 ký tự').max(100),
-  role: z.enum(['admin', 'student'], {
+  role: z.enum(['admin', 'student', 'teacher'], {
     message: 'Vai trò không hợp lệ',
   }),
 });
@@ -72,6 +72,7 @@ export async function GET(request: NextRequest) {
       active: users.filter((u) => u.is_active).length,
       verified: users.filter((u) => u.is_verified).length,
       admin: users.filter((u) => (u.role || '').toLowerCase() === 'admin').length,
+      teacher: users.filter((u) => (u.role || '').toLowerCase() === 'teacher').length,
       student: users.filter((u) => {
         const r = (u.role || 'student').toLowerCase();
         return r === 'student' || r === 'user' || !u.role;
@@ -149,7 +150,7 @@ export async function POST(request: NextRequest) {
       username,
       full_name,
       role,
-      membership_type: role === 'admin' ? 'PRO' : 'FREE',
+      membership_type: (role === 'admin' || role === 'teacher') ? 'PRO' : 'FREE',
       is_active: true,
       is_verified: true,
       learning_streak: 0,

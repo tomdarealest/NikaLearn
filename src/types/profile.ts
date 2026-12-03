@@ -8,7 +8,8 @@ export interface UserProfile {
   avatar_url: string | null;
   bio: string | null;
   phone: string | null;
-  membership_type: 'FREE' | 'PRO';
+  role?: string | null;
+  membership_type?: string;
   membership_expires_at: Date | null;
   learning_streak: number;
   total_study_time: number; // in minutes

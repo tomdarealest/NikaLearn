@@ -1,6 +1,6 @@
 "use client";
 
-import { User, LogOut, FileText, Bookmark, Settings } from "lucide-react";
+import { User, LogOut, Settings } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
@@ -12,6 +12,7 @@ import NotRegisteredModal from "./NotRegisteredModal";
 import AvatarWithProBadge from "./AvatarWithProBadge";
 import BrandLogo from "./BrandLogo";
 import ThemeToggle from "./ThemeToggle";
+import RoleBadge from "./RoleBadge";
 import { supabase } from "@/lib/supabase";
 
 export default function Header() {
@@ -25,6 +26,9 @@ export default function Header() {
   const [isNotRegisteredModalOpen, setIsNotRegisteredModalOpen] = useState(false);
   const [notRegisteredEmail, setNotRegisteredEmail] = useState<string | null>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
+
+  const userRole = (user?.role || (user as any)?.user_metadata?.role || "").trim().toLowerCase();
+  const isStudent = !userRole || userRole === "student";
 
   useEffect(() => {
     setMounted(true);
@@ -140,12 +144,9 @@ export default function Header() {
               >
                 NikaLearn
               </Link>
-              <span className="bg-[#FFD23F] text-[#121212] border border-[#121212] shadow-[1.5px_1.5px_0_#121212] text-[8px] sm:text-[9px] font-black px-1 sm:px-1.5 py-0.5 rounded uppercase tracking-wider">
-                PRO
-              </span>
             </div>
             <p className="hidden sm:block text-xs font-semibold text-muted-foreground">
-              Nền tảng học lập trình trực tuyến
+              Nền tảng luyện thi TOEIC thông minh
             </p>
           </div>
         </div>
@@ -174,6 +175,7 @@ export default function Header() {
                   <span className="hidden sm:inline-block text-sm font-bold text-foreground max-w-[110px] truncate">
                     {user?.username}
                   </span>
+                  <RoleBadge role={user?.role} className="hidden sm:inline-flex" />
                 </button>
 
                 <AnimatePresence>
@@ -185,7 +187,7 @@ export default function Header() {
                       transition={{ duration: 0.2 }}
                       className="absolute right-0 mt-2 w-64 max-w-[calc(100vw-24px)] bg-card rounded-2xl shadow-2xl border-2 border-[#121212] overflow-hidden z-50"
                     >
-                      {/* User Info Header */}
+                      {/* User Info Header - Dạng tĩnh */}
                       <div className="px-4 py-3.5 border-b border-[#121212]/10 bg-[#F7F4EB] dark:bg-[#1B261A]">
                         <div className="flex items-start gap-3">
                           <div className="flex-shrink-0">
@@ -198,66 +200,44 @@ export default function Header() {
                           </div>
 
                           <div className="flex-1 min-w-0">
-                            <p className="text-sm font-black text-foreground truncate">
-                              {user?.full_name}
-                            </p>
-                            <p className="text-xs text-muted-foreground truncate">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <p className="text-sm font-black text-foreground truncate">
+                                {user?.full_name}
+                              </p>
+                              <RoleBadge role={user?.role} />
+                            </div>
+                            <p className="text-xs text-muted-foreground truncate mt-0.5">
                               @{user?.username}
                             </p>
                           </div>
                         </div>
                       </div>
 
-                      {/* Main Menu Items */}
-                      <div className="py-1">
-                        <Link
-                          href={`/${user?.username}`}
-                          className="flex items-center gap-3 px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-muted transition-colors"
-                          onClick={() => setShowUserMenu(false)}
-                        >
-                          <User className="w-4 h-4 text-[#6B8045]" />
-                          <span>Trang cá nhân</span>
-                        </Link>
-                        <Link
-                          href="/write"
-                          className="flex items-center gap-3 px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-muted transition-colors"
-                          onClick={() => setShowUserMenu(false)}
-                        >
-                          <FileText className="w-4 h-4 text-[#6B8045]" />
-                          <span>Viết blog</span>
-                        </Link>
-                        <Link
-                          href="/my-posts"
-                          className="flex items-center gap-3 px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-muted transition-colors"
-                          onClick={() => setShowUserMenu(false)}
-                        >
-                          <FileText className="w-4 h-4 text-[#6B8045]" />
-                          <span>Bài viết của tôi</span>
-                        </Link>
-                        <Link
-                          href="/saved"
-                          className="flex items-center gap-3 px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-muted transition-colors"
-                          onClick={() => setShowUserMenu(false)}
-                        >
-                          <Bookmark className="w-4 h-4 text-[#6B8045]" />
-                          <span>Bài viết đã lưu</span>
-                        </Link>
-                      </div>
-
-                      {/* Settings & Logout */}
-                      <div className="border-t border-[#121212]/10 py-1">
+                      {/* Dropdown Menu Items */}
+                      <div className="py-1.5 space-y-0.5">
+                        {/* Nút Trang cá nhân - Chỉ hiển thị cho Học viên */}
+                        {isStudent && user?.username && (
+                          <Link
+                            href={`/${user.username}`}
+                            className="flex items-center gap-3 px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-muted transition-colors"
+                            onClick={() => setShowUserMenu(false)}
+                          >
+                            <User className="w-4 h-4 text-[#6B8045]" />
+                            <span>Trang cá nhân</span>
+                          </Link>
+                        )}
                         <Link
                           href="/settings"
                           className="flex items-center gap-3 px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-muted transition-colors"
                           onClick={() => setShowUserMenu(false)}
                         >
-                          <Settings className="w-4 h-4 text-slate-500" />
-                          <span>Cài đặt</span>
+                          <Settings className="w-4 h-4 text-[#6B8045]" />
+                          <span>Cài đặt tài khoản</span>
                         </Link>
                         <button
                           type="button"
                           onClick={handleLogout}
-                          className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors cursor-pointer"
+                          className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors text-left cursor-pointer"
                         >
                           <LogOut className="w-4 h-4" />
                           <span>Đăng xuất</span>

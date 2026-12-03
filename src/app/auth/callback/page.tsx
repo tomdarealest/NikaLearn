@@ -2,6 +2,7 @@
 
 import { useEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { AlertTriangle } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 
 function AuthCallbackContent() {
@@ -130,7 +131,7 @@ function AuthCallbackContent() {
       <div className="max-w-md w-full bg-white border-2 border-[#121212] rounded-3xl p-8 shadow-[6px_6px_0_#121212] text-center space-y-5">
         <div className="w-16 h-16 rounded-2xl bg-[#FFD23F] border-2 border-[#121212] mx-auto flex items-center justify-center shadow-[3px_3px_0_#121212]">
           {isError ? (
-            <span className="text-2xl">⚠️</span>
+            <AlertTriangle className="w-8 h-8 text-[#121212]" />
           ) : (
             <div className="w-8 h-8 border-4 border-[#121212] border-t-transparent rounded-full animate-spin"></div>
           )}

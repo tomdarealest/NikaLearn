@@ -248,6 +248,13 @@ export default function ReviewStudyPage() {
       const nextResults = [...sessionResults, result];
       setSessionResults(nextResults);
 
+      // Ghi nhận lượt học flashcard vào hệ thống
+      fetch('/api/flashcards/progress', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ count: 1, topicId, cardId: card.id, rating }),
+      }).catch((e) => console.warn('Flashcard activity log error:', e));
+
       if (index < cards.length - 1) {
         setFlipped(false);
         window.setTimeout(() => {

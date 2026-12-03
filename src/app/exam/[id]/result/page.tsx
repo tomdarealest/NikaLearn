@@ -19,11 +19,15 @@ import {
   ChevronUp,
   HelpCircle,
   RotateCcw,
+  ShieldCheck,
+  ShieldAlert,
 } from 'lucide-react';
 import PageContainer from '@/components/PageContainer';
 import PageShell from '@/components/PageShell';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
+import ExamAiTutorCard from '@/components/ExamAiTutorCard';
+import { enrichQuestion } from '@/lib/toeic-passage-helpers';
 
 interface QuestionItem {
   id: string;
@@ -37,6 +41,8 @@ interface QuestionItem {
   correct_option: string;
   explanation?: string;
   transcript?: string;
+  passage?: string | null;
+  passage_html?: string | null;
 }
 
 interface AttemptData {
@@ -123,8 +129,9 @@ export default function ExamResultDetailPage() {
             .order('question_number', { ascending: true });
 
           if (!qErr && qData && qData.length > 0) {
-            loadedQuestions = qData;
-            setQuestions(qData);
+            const enriched = qData.map(enrichQuestion);
+            loadedQuestions = enriched;
+            setQuestions(enriched);
           }
         }
 
@@ -158,11 +165,17 @@ export default function ExamResultDetailPage() {
         if (!loadedAttempt) {
           try {
             if (user?.id) {
-              const cached = localStorage.getItem(`toeic_attempt_${user.id}_${examId}`) ||
-                             localStorage.getItem(`toeic_attempt_${user.id}_${actualTestId}`);
-              if (cached) loadedAttempt = JSON.parse(cached);
+              const cachedSpecific = attemptIdParam ? localStorage.getItem(`toeic_attempt_${user.id}_${attemptIdParam}`) : null;
+              if (cachedSpecific) {
+                loadedAttempt = JSON.parse(cachedSpecific);
+              } else {
+                const cached = localStorage.getItem(`toeic_attempt_${user.id}_${examId}`) ||
+                               localStorage.getItem(`toeic_attempt_${user.id}_${actualTestId}`);
+                if (cached) loadedAttempt = JSON.parse(cached);
+              }
             } else if (isGuestParam || !user?.id) {
-              const guestCached = localStorage.getItem(`toeic_attempt_guest_${examId}`) ||
+              const guestCached = (attemptIdParam ? localStorage.getItem(`toeic_attempt_guest_${attemptIdParam}`) : null) ||
+                                  localStorage.getItem(`toeic_attempt_guest_${examId}`) ||
                                   localStorage.getItem(`toeic_attempt_guest_${actualTestId}`);
               if (guestCached) loadedAttempt = JSON.parse(guestCached);
             }
@@ -197,14 +210,90 @@ export default function ExamResultDetailPage() {
     loadResultData();
   }, [examId, attemptIdParam, isGuestParam, user?.id]);
 
-  // 2. Tính toán số liệu thống kê chi tiết theo từng câu hỏi
+  // 1.5. Xác định phạm vi các Part đã làm (selectedParts)
+  const selectedParts = useMemo(() => {
+    // 1. Kiểm tra mảng selected_parts từ attempt (Supabase hoặc LocalStorage)
+    const rawParts = attempt?.selected_parts;
+    if (Array.isArray(rawParts) && rawParts.length > 0) {
+      const parsed = (rawParts as any[])
+        .map((item: any) => {
+          if (typeof item === 'number') return item;
+          if (typeof item === 'string') {
+            const match = item.match(/\d+/);
+            return match ? parseInt(match[0], 10) : NaN;
+          }
+          return NaN;
+        })
+        .filter((n) => !isNaN(n) && n >= 1 && n <= 7);
+
+      if (parsed.length > 0) {
+        return [...new Set(parsed)].sort((a, b) => a - b);
+      }
+    }
+
+    // 2. Fallback: Query param 'parts' từ URL (VD: ?parts=1,6)
+    const partsParam = searchParams.get('parts');
+    if (partsParam) {
+      const parsed = partsParam
+        .split(',')
+        .map((s) => parseInt(s.trim().replace(/\D/g, ''), 10))
+        .filter((n) => !isNaN(n) && n >= 1 && n <= 7);
+      if (parsed.length > 0) {
+        return [...new Set(parsed)].sort((a, b) => a - b);
+      }
+    }
+
+    // 3. Fallback cho các bản ghi cũ chưa có cột này:
+    // Tự động lấy các Part có phát sinh câu trả lời (correct + wrong > 0)
+    const userAnswers = attempt?.user_answers || {};
+    const answeredParts = new Set<number>();
+    questions.forEach((q) => {
+      const uAns = (userAnswers[q.question_number] || userAnswers[String(q.question_number)] || '').trim();
+      if (uAns) {
+        answeredParts.add(q.part_number);
+      }
+    });
+
+    if (answeredParts.size > 0 && answeredParts.size < 7) {
+      return Array.from(answeredParts).sort((a, b) => a - b);
+    }
+
+    // 4. Mặc định đủ 7 Part nếu là Full Test
+    return [1, 2, 3, 4, 5, 6, 7];
+  }, [attempt, searchParams, questions]);
+
+  // Nhận diện chế độ Full Test & Đếm số lần rời màn hình (Proctor nhẹ)
+  const isFullTestMode = useMemo(() => {
+    const rawMode = searchParams.get('mode');
+    if (rawMode === 'full_test') return true;
+    if (rawMode === 'practice') return false;
+    const metaMode = (attempt?.user_answers as any)?._meta?.mode || (attempt as any)?.mode;
+    if (metaMode === 'full_test') return true;
+    return selectedParts.length === 7;
+  }, [searchParams, attempt, selectedParts]);
+
+  const tabSwitchCount = useMemo(() => {
+    const fromUrl = searchParams.get('tab_switches');
+    if (fromUrl !== null) {
+      const parsed = parseInt(fromUrl, 10);
+      if (!isNaN(parsed)) return parsed;
+    }
+    const fromMeta = (attempt?.user_answers as any)?._meta?.tab_switch_count;
+    if (fromMeta !== undefined && fromMeta !== null) {
+      const parsed = Number(fromMeta);
+      if (!isNaN(parsed)) return parsed;
+    }
+    const fromDirect = (attempt as any)?.tab_switch_count;
+    if (fromDirect !== undefined && fromDirect !== null) {
+      const parsed = Number(fromDirect);
+      if (!isNaN(parsed)) return parsed;
+    }
+    return isFullTestMode ? 0 : null;
+  }, [searchParams, attempt, isFullTestMode]);
+
+  // 2. Tính toán số liệu thống kê chi tiết theo từng câu hỏi trong phạm vi selectedParts
   const computedStats = useMemo(() => {
     const userAnswers = attempt?.user_answers || {};
-    const totalQ = questions.length || 200;
-
-    let correct = 0;
-    let wrong = 0;
-    let skipped = 0;
 
     // Chi tiết từng câu
     const questionStatusList = questions.map((q) => {
@@ -215,10 +304,6 @@ export default function ExamResultDetailPage() {
       const isCorrect = isAnswered && uAns === cAns;
       const isWrong = isAnswered && uAns !== cAns;
       const isSkipped = !isAnswered;
-
-      if (isCorrect) correct++;
-      else if (isWrong) wrong++;
-      else skipped++;
 
       return {
         q: q.question_number,
@@ -231,8 +316,6 @@ export default function ExamResultDetailPage() {
         statusText: isCorrect ? 'Đúng' : isWrong ? 'Sai' : 'chưa trả lời',
       };
     });
-
-    const accuracy = totalQ > 0 ? ((correct / totalQ) * 100).toFixed(1) : '0.0';
 
     // Nhóm theo Part (1 -> 7)
     const partStatsMap: Record<number, {
@@ -281,17 +364,38 @@ export default function ExamResultDetailPage() {
       st.accuracy = st.total > 0 ? `${((st.correct / st.total) * 100).toFixed(2)}%` : '0.00%';
     });
 
+    // TÍNH TOÁN TỔNG CỘNG VÀ ĐỘ CHÍNH XÁC CHỈ TRONG PHẠM VI selectedParts
+    const scopeQuestions = questions.filter((q) => selectedParts.includes(q.part_number));
+    const totalScopeQuestions = scopeQuestions.length || questions.length || 200;
+
+    let correctInScope = 0;
+    let wrongInScope = 0;
+    let skippedInScope = 0;
+
+    scopeQuestions.forEach((q) => {
+      const uAns = (userAnswers[q.question_number] || userAnswers[String(q.question_number)] || '').trim().toUpperCase();
+      const cAns = (q.correct_option || 'A').trim().toUpperCase();
+      if (uAns) {
+        if (uAns === cAns) correctInScope++;
+        else wrongInScope++;
+      } else {
+        skippedInScope++;
+      }
+    });
+
+    const accuracy = totalScopeQuestions > 0 ? ((correctInScope / totalScopeQuestions) * 100).toFixed(2) : '0.00';
+
     return {
-      totalQuestions: totalQ,
-      correctCount: attempt?.correct_count !== undefined ? attempt.correct_count : correct,
-      wrongCount: attempt?.wrong_count !== undefined ? attempt.wrong_count : wrong,
-      skippedCount: attempt?.skipped_count !== undefined ? attempt.skipped_count : skipped,
+      totalQuestions: totalScopeQuestions,
+      correctCount: correctInScope,
+      wrongCount: wrongInScope,
+      skippedCount: skippedInScope,
       accuracy,
       timeTaken: attempt?.time_taken_seconds || 120,
       questionStatusList,
       partStatsMap,
     };
-  }, [questions, attempt]);
+  }, [questions, attempt, selectedParts]);
 
   // Format thời gian hiển thị (H:MM:SS)
   const formatTimeTaken = (secs: number) => {
@@ -366,14 +470,15 @@ export default function ExamResultDetailPage() {
       .trim();
   };
 
-  // Danh sách câu hỏi hiển thị ở cột trái theo Tab Part đã chọn
+  // Danh sách câu hỏi hiển thị ở cột trái theo Tab Part đã chọn (chỉ trong phạm vi selectedParts)
   const filteredReviewQuestions = useMemo(() => {
-    if (selectedPartTab === 'Tất cả') return questions;
+    const inScopeQuestions = questions.filter((q) => selectedParts.includes(q.part_number));
+    if (selectedPartTab === 'Tất cả') return inScopeQuestions;
     const match = selectedPartTab.match(/Part\s*(\d+)/i);
-    if (!match) return questions;
+    if (!match) return inScopeQuestions;
     const partNum = parseInt(match[1], 10);
-    return questions.filter((q) => q.part_number === partNum);
-  }, [questions, selectedPartTab]);
+    return inScopeQuestions.filter((q) => q.part_number === partNum);
+  }, [questions, selectedParts, selectedPartTab]);
 
   if (loading) {
     return (
@@ -410,10 +515,10 @@ export default function ExamResultDetailPage() {
             <div>
               <div className="flex flex-wrap items-center gap-2 mb-2">
                 <h1 className="text-xl sm:text-2xl font-extrabold text-foreground tracking-tight">
-                  Kết quả luyện tập: {testTitle}
+                  {isFullTestMode ? 'Kết quả thi Full Test:' : 'Kết quả luyện tập:'} {testTitle}
                 </h1>
-                <div className="flex flex-wrap gap-1">
-                  {(attempt?.selected_parts || [1, 2, 3, 4, 5, 6, 7]).map((p) => (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {selectedParts.map((p) => (
                     <span
                       key={p}
                       className="bg-amber-500 text-white text-[11px] font-bold px-2 py-0.5 rounded"
@@ -421,6 +526,27 @@ export default function ExamResultDetailPage() {
                       Part {p}
                     </span>
                   ))}
+                  {isFullTestMode && (
+                    <span
+                      className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded ${
+                        (tabSwitchCount ?? 0) === 0
+                          ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800'
+                          : 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-800'
+                      }`}
+                    >
+                      {(tabSwitchCount ?? 0) === 0 ? (
+                        <>
+                          <ShieldCheck className="w-3.5 h-3.5" />
+                          0 lần rời màn hình (Nghiêm túc)
+                        </>
+                      ) : (
+                        <>
+                          <ShieldAlert className="w-3.5 h-3.5" />
+                          {tabSwitchCount} lần rời màn hình
+                        </>
+                      )}
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
@@ -471,6 +597,29 @@ export default function ExamResultDetailPage() {
                     {formatTimeTaken(computedStats.timeTaken)}
                   </span>
                 </div>
+                {isFullTestMode && (
+                  <div className="flex items-center justify-between pt-2 border-t border-border/60">
+                    <span className="flex items-center gap-1.5 font-medium text-foreground">
+                      {(tabSwitchCount ?? 0) === 0 ? (
+                        <ShieldCheck className="w-4 h-4 text-emerald-500" />
+                      ) : (
+                        <ShieldAlert className="w-4 h-4 text-amber-500" />
+                      )}
+                      Giám sát thi
+                    </span>
+                    <span
+                      className={`font-bold ${
+                        (tabSwitchCount ?? 0) === 0
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-amber-600 dark:text-amber-400'
+                      }`}
+                    >
+                      {(tabSwitchCount ?? 0) === 0
+                        ? '0 rời màn hình'
+                        : `${tabSwitchCount} lần rời màn hình`}
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -516,7 +665,7 @@ export default function ExamResultDetailPage() {
 
             {/* Tabs */}
             <div className="flex flex-wrap gap-1.5 mb-4">
-              {['Tổng quát', 'Part 1', 'Part 2', 'Part 3', 'Part 4', 'Part 5', 'Part 6', 'Part 7'].map(
+              {['Tổng quát', ...selectedParts.map((p) => `Part ${p}`)].map(
                 (tab) => (
                   <button
                     key={tab}
@@ -550,6 +699,7 @@ export default function ExamResultDetailPage() {
                 <tbody className="divide-y divide-border/60 text-foreground">
                   {Object.values(computedStats.partStatsMap)
                     .filter((row) => {
+                      if (!selectedParts.includes(row.part)) return false;
                       if (activeAnalysisTab === 'Tổng quát') return row.total > 0;
                       return `Part ${row.part}` === activeAnalysisTab;
                     })
@@ -636,7 +786,7 @@ export default function ExamResultDetailPage() {
 
             {/* Questions Grid 2 columns theo từng Part */}
             <div className="space-y-8">
-              {[1, 2, 3, 4, 5, 6, 7].map((pNum) => {
+              {selectedParts.map((pNum) => {
                 const partQuestions = computedStats.questionStatusList.filter((x) => x.part === pNum);
                 if (partQuestions.length === 0) return null;
 
@@ -693,6 +843,18 @@ export default function ExamResultDetailPage() {
               })}
             </div>
           </div>
+
+          {/* 5. Bảng đánh giá & Chữa bài cùng Gia sư AI (ExamAiTutorCard) */}
+          <div className="mt-8">
+            <ExamAiTutorCard
+              attempt={attempt}
+              questions={questions}
+              computedStats={computedStats}
+              testTitle={testTitle}
+              selectedParts={selectedParts}
+              onNavigateToQuestion={handleOpenQuestionReview}
+            />
+          </div>
         </PageContainer>
       </PageShell>
     );
@@ -720,6 +882,25 @@ export default function ExamResultDetailPage() {
               <h1 className="text-sm sm:text-base font-extrabold text-foreground line-clamp-1">
                 Đáp án chi tiết: {testTitle}
               </h1>
+              {isFullTestMode && (
+                <span
+                  className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded shrink-0 ${
+                    (tabSwitchCount ?? 0) === 0
+                      ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
+                      : 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
+                  }`}
+                >
+                  {(tabSwitchCount ?? 0) === 0 ? (
+                    <>
+                      <ShieldCheck className="w-3.5 h-3.5" /> 0 lần rời màn hình
+                    </>
+                  ) : (
+                    <>
+                      <ShieldAlert className="w-3.5 h-3.5" /> {tabSwitchCount} lần rời màn hình
+                    </>
+                  )}
+                </span>
+              )}
             </div>
 
             <button
@@ -733,7 +914,7 @@ export default function ExamResultDetailPage() {
 
           {/* Các Tab lọc theo Part */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-            {['Tất cả', 'Part 1', 'Part 2', 'Part 3', 'Part 4', 'Part 5', 'Part 6', 'Part 7'].map((tab) => (
+            {['Tất cả', ...selectedParts.map((p) => `Part ${p}`)].map((tab) => (
               <button
                 key={tab}
                 type="button"
@@ -876,6 +1057,18 @@ export default function ExamResultDetailPage() {
                       </div>
                     )}
 
+                    {/* Đoạn văn đọc hiểu (Part 6 & Part 7) */}
+                    {(q.passage || (q.options && typeof q.options === 'object' && (q.options as any).passage)) && (
+                      <div className="p-4 bg-slate-50 dark:bg-white/5 rounded-xl border border-border/70 space-y-2">
+                        <div className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wide">
+                          Đoạn văn đọc hiểu:
+                        </div>
+                        <div className="text-sm leading-relaxed text-slate-800 dark:text-slate-200 whitespace-pre-line font-sans">
+                          {q.passage || (q.options as any).passage}
+                        </div>
+                      </div>
+                    )}
+
                     {/* Nội dung câu hỏi (chỉ hiện khi không phải tiêu đề placeholder [Part 1]...) */}
                     {q.question_text && !q.question_text.startsWith('[Part ') && (
                       <div className="text-sm sm:text-base font-bold text-foreground leading-snug pt-1">
@@ -935,7 +1128,7 @@ export default function ExamResultDetailPage() {
                       {isCorrect && (
                         <div className="text-emerald-600 dark:text-emerald-400 font-semibold text-xs sm:text-sm flex items-center gap-1.5 mt-2">
                           <CheckCircle2 className="w-4 h-4 stroke-[2.5]" />
-                          <span>✓ Đáp án đúng: {cAns}</span>
+                          <span>Đáp án đúng: {cAns}</span>
                         </div>
                       )}
 
@@ -944,7 +1137,7 @@ export default function ExamResultDetailPage() {
                         <div className="mt-2 space-y-1">
                           <div className="text-red-600 dark:text-red-400 font-medium text-xs sm:text-sm flex items-center gap-1.5">
                             <XCircle className="w-4 h-4 stroke-[2.5]" />
-                            <span>✕ Lời giải chưa chính xác (Bạn chọn: {uAns})</span>
+                            <span>Lời giải chưa chính xác (Bạn chọn: {uAns})</span>
                           </div>
                           <div className="text-emerald-600 dark:text-emerald-400 font-semibold text-xs sm:text-sm flex items-center gap-1.5">
                             <CheckCircle2 className="w-4 h-4 stroke-[2.5]" />
@@ -958,7 +1151,7 @@ export default function ExamResultDetailPage() {
                         <div className="mt-2 space-y-1">
                           <div className="text-red-500 dark:text-red-400 font-medium text-xs sm:text-sm flex items-center gap-1.5">
                             <XCircle className="w-4 h-4 stroke-[2.5]" />
-                            <span>✕ Chưa trả lời / Lời giải chưa chính xác</span>
+                            <span>Chưa trả lời / Lời giải chưa chính xác</span>
                           </div>
                           <div className="text-emerald-600 dark:text-emerald-400 font-semibold text-xs sm:text-sm flex items-center gap-1.5">
                             <CheckCircle2 className="w-4 h-4 stroke-[2.5]" />
@@ -1005,7 +1198,7 @@ export default function ExamResultDetailPage() {
                   Danh sách câu hỏi
                 </h3>
                 <span className="text-xs text-muted-foreground font-medium">
-                  {questions.length} câu
+                  {computedStats.totalQuestions} câu
                 </span>
               </div>
 
@@ -1027,7 +1220,7 @@ export default function ExamResultDetailPage() {
 
               {/* Question list grouped by Part */}
               <div className="space-y-4 pt-1">
-                {[1, 2, 3, 4, 5, 6, 7].map((pNum) => {
+                {selectedParts.map((pNum) => {
                   const partQs = questions.filter((x) => x.part_number === pNum);
                   if (partQs.length === 0) return null;
 

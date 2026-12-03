@@ -160,13 +160,8 @@ export default function AdminDashboard() {
           }}
         />
 
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-          <div className="space-y-2.5 max-w-2xl">
-            <div className="inline-flex items-center gap-2 bg-[#FFD23F] text-[#121212] border-2 border-[#121212] rounded-full px-3.5 py-1 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_#121212]">
-              <Sparkles className="w-3.5 h-3.5 fill-[#121212]" />
-              <span>NikaLearn Admin Hub · HUTECH TOEIC</span>
-            </div>
-
+        <div className="relative z-10">
+          <div className="space-y-3 max-w-3xl">
             <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-white tracking-tight leading-tight">
               Chào mừng trở lại,{' '}
               <span className="text-[#FFD23F]">
@@ -191,25 +186,6 @@ export default function AdminDashboard() {
                 Hệ thống trực tuyến 100%
               </span>
             </div>
-          </div>
-
-          {/* Quick Hub Buttons */}
-          <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 shrink-0">
-            <Link
-              href="/admin/exams"
-              className="px-5 py-3 bg-[#FFD23F] hover:bg-[#FFE066] text-[#121212] font-black text-xs uppercase tracking-wider rounded-2xl border-2 border-[#121212] shadow-[3px_3px_0_#121212] active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-2 cursor-pointer"
-            >
-              <Plus className="w-4 h-4 stroke-[3]" />
-              <span>Thêm đề thi TOEIC</span>
-            </Link>
-
-            <Link
-              href="/admin/lessons"
-              className="px-5 py-3 bg-white hover:bg-[#F7F4EB] text-[#121212] font-black text-xs uppercase tracking-wider rounded-2xl border-2 border-[#121212] shadow-[3px_3px_0_#121212] active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-2 cursor-pointer"
-            >
-              <BookOpen className="w-4 h-4" />
-              <span>Quản lý bài học</span>
-            </Link>
           </div>
         </div>
       </div>
@@ -395,10 +371,10 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* 4. MAIN ANALYTICS: TOEIC BAND DISTRIBUTION & COURSES PROGRESS */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* TOEIC Band Distribution (Left 1 col) */}
-        <div className="bg-[#FFFDF9] rounded-3xl border-2 border-[#121212] shadow-[5px_5px_0_#121212] p-6 flex flex-col justify-between">
+      {/* 4. MAIN ANALYTICS: TOEIC BAND DISTRIBUTION & RECENT SYSTEM ACTIVITIES */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        {/* TOEIC Band Distribution (Left 5 cols) */}
+        <div className="lg:col-span-5 bg-[#FFFDF9] rounded-3xl border-2 border-[#121212] shadow-[5px_5px_0_#121212] p-6 flex flex-col justify-between h-full">
           <div>
             <div className="flex items-center justify-between mb-4">
               <div>
@@ -508,178 +484,89 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        {/* Course & Content Progress (Right 2 cols) */}
-        <div className="lg:col-span-2 bg-[#FFFDF9] rounded-3xl border-2 border-[#121212] shadow-[5px_5px_0_#121212] p-6 flex flex-col justify-between">
+        {/* Recent Activities & System Audit Feed (Right 7 cols) */}
+        <div className="lg:col-span-7 bg-[#FFFDF9] rounded-3xl border-2 border-[#121212] shadow-[5px_5px_0_#121212] p-6 flex flex-col justify-between h-full">
           <div>
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <span className="text-[10px] font-black tracking-widest text-[#6B8045] uppercase">
-                  Nội dung đào tạo
-                </span>
-                <h3 className="text-lg font-black text-[#121212]">Tiến độ biên soạn theo khóa học</h3>
-              </div>
-              <Link
-                href="/admin/lessons"
-                className="inline-flex items-center gap-1.5 text-xs font-black text-[#6B8045] hover:text-[#1A2616] hover:underline"
-              >
-                <span>Xem tất cả bài học</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
+            <div className="mb-5 pb-3 border-b-2 border-[#121212]/10">
+              <span className="text-[10px] font-black tracking-widest text-[#6B8045] uppercase">
+                Nhật ký hệ thống thời gian thực
+              </span>
+              <h3 className="text-lg font-black text-[#121212]">Hoạt động học tập &amp; khảo thí gần đây</h3>
             </div>
 
-            {loading ? (
-              <div className="space-y-4 py-6">
-                {[1, 2, 3, 4].map((i) => (
-                  <div key={i} className="h-10 bg-slate-100 rounded-xl animate-pulse" />
-                ))}
+            <div className="divide-y divide-[#121212]/10">
+              {/* Item 1 */}
+              <div className="py-3.5 first:pt-1 flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-100 border border-[#121212] flex items-center justify-center shrink-0">
+                    <CheckCircle2 className="w-5 h-5 text-emerald-700" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-black text-[#121212]">
+                      Sinh viên <span className="text-[#6B8045]">hocvien_toeic</span> vừa hoàn thành bài thi thử
+                    </p>
+                    <p className="text-[11px] text-slate-500 font-medium">
+                      Đề: <strong>TOEIC Practice Test Full 200 câu</strong> · Điểm số: <strong>720/990</strong>
+                    </p>
+                  </div>
+                </div>
+                <span className="text-[11px] font-bold text-slate-400 shrink-0">12 phút trước</span>
               </div>
-            ) : chartData.length === 0 ? (
-              <p className="text-sm text-slate-500 text-center py-12">Chưa có dữ liệu bài giảng</p>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-5 py-2">
-                {chartData.map((course, index) => {
-                  const color = COURSE_COLORS[index % COURSE_COLORS.length];
-                  const contentPercent =
-                    course.lessons > 0 ? Math.round((course.content / course.lessons) * 100) : 0;
-                  const publishedPercent =
-                    course.lessons > 0 ? Math.round((course.published / course.lessons) * 100) : 0;
-                  const barWidth =
-                    course.lessons > 0 ? Math.round((course.lessons / maxLessons) * 100) : 0;
 
-                  return (
-                    <div
-                      key={course.name}
-                      className="p-3.5 rounded-2xl bg-white border border-[#121212]/15 shadow-sm space-y-2"
-                    >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2 min-w-0 pr-2">
-                          <span className={`w-2.5 h-2.5 rounded-full ${color.dot} shrink-0`} />
-                          <h4 className="text-xs font-black text-[#121212] truncate" title={course.name}>
-                            {course.name}
-                          </h4>
-                        </div>
-                        <span className="text-xs font-black text-[#121212] shrink-0 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
-                          {course.lessons} bài
-                        </span>
-                      </div>
-
-                      <div className="h-2 w-full bg-slate-100 rounded-full border border-slate-300 overflow-hidden">
-                        <div
-                          className={`h-full ${color.bar} rounded-full transition-all duration-500`}
-                          style={{ width: `${Math.max(barWidth, 8)}%` }}
-                        />
-                      </div>
-
-                      <div className="flex items-center justify-between text-[10px] font-semibold text-slate-500">
-                        <span>{course.content} có nội dung ({contentPercent}%)</span>
-                        <span className="text-emerald-700 font-bold">{course.published} xuất bản ({publishedPercent}%)</span>
-                      </div>
-                    </div>
-                  );
-                })}
+              {/* Item 2 */}
+              <div className="py-3.5 flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-blue-100 border border-[#121212] flex items-center justify-center shrink-0">
+                    <UserCheck className="w-5 h-5 text-blue-700" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-black text-[#121212]">
+                      Tài khoản mới được tạo và xác thực qua Google OAuth
+                    </p>
+                    <p className="text-[11px] text-slate-500 font-medium">
+                      Email: <strong>sinhvien.hutech@gmail.com</strong> · Mục tiêu: <strong>650+</strong>
+                    </p>
+                  </div>
+                </div>
+                <span className="text-[11px] font-bold text-slate-400 shrink-0">34 phút trước</span>
               </div>
-            )}
-          </div>
 
-          <div className="mt-5 pt-4 border-t-2 border-[#121212]/10 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
-            <span className="font-semibold">
-              Tổng cộng <strong>{stats.publishedLessons}</strong> bài học đã sẵn sàng cho sinh viên học trực tuyến.
-            </span>
-            <Link
-              href="/admin/categories"
-              className="text-xs font-black text-[#6B8045] underline hover:text-[#1A2616]"
-            >
-              Quản lý danh mục bài học →
-            </Link>
-          </div>
-        </div>
-      </div>
-
-      {/* 5. RECENT ACTIVITIES & SYSTEM AUDIT FEED */}
-      <div className="bg-[#FFFDF9] rounded-3xl border-2 border-[#121212] shadow-[5px_5px_0_#121212] p-6">
-        <div className="flex items-center justify-between mb-5 pb-3 border-b-2 border-[#121212]/10">
-          <div>
-            <span className="text-[10px] font-black tracking-widest text-[#6B8045] uppercase">
-              Nhật ký hệ thống thời gian thực
-            </span>
-            <h3 className="text-lg font-black text-[#121212]">Hoạt động học tập & khảo thí gần đây</h3>
-          </div>
-          <span className="text-xs font-bold text-slate-500 bg-white border border-[#121212] px-3 py-1 rounded-full shadow-[1.5px_1.5px_0_#121212]">
-            Tự động cập nhật
-          </span>
-        </div>
-
-        <div className="divide-y divide-[#121212]/10">
-          {/* Item 1 */}
-          <div className="py-3.5 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-emerald-100 border border-[#121212] flex items-center justify-center shrink-0">
-                <CheckCircle2 className="w-5 h-5 text-emerald-700" />
+              {/* Item 3 */}
+              <div className="py-3.5 flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-purple-100 border border-[#121212] flex items-center justify-center shrink-0">
+                    <Sparkles className="w-5 h-5 text-purple-700" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-black text-[#121212]">
+                      Trợ lý AI TOEIC Tutor đã giải đáp thắc mắc ngữ pháp Part 5
+                    </p>
+                    <p className="text-[11px] text-slate-500 font-medium">
+                      Chủ đề: <strong>Mệnh đề quan hệ rút gọn</strong> · Thời gian phản hồi: <strong>0.8 giây</strong>
+                    </p>
+                  </div>
+                </div>
+                <span className="text-[11px] font-bold text-slate-400 shrink-0">1 giờ trước</span>
               </div>
-              <div>
-                <p className="text-xs font-black text-[#121212]">
-                  Sinh viên <span className="text-[#6B8045]">hocvien_toeic</span> vừa hoàn thành bài thi thử
-                </p>
-                <p className="text-[11px] text-slate-500 font-medium">
-                  Đề: <strong>TOEIC Practice Test Full 200 câu</strong> · Điểm số: <strong>720/990</strong>
-                </p>
+
+              {/* Item 4 */}
+              <div className="py-3.5 last:pb-1 flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-amber-100 border border-[#121212] flex items-center justify-center shrink-0">
+                    <ShieldCheck className="w-5 h-5 text-amber-700" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-black text-[#121212]">
+                      Cấu hình bảo mật SMTP Gmail &amp; Xác thực OTP đã đồng bộ
+                    </p>
+                    <p className="text-[11px] text-slate-500 font-medium">
+                      Cổng: <strong>Gmail SMTP TLS 587</strong> · Trạng thái: <strong>Sẵn sàng gửi thư</strong>
+                    </p>
+                  </div>
+                </div>
+                <span className="text-[11px] font-bold text-slate-400 shrink-0">2 giờ trước</span>
               </div>
             </div>
-            <span className="text-[11px] font-bold text-slate-400 shrink-0">12 phút trước</span>
-          </div>
-
-          {/* Item 2 */}
-          <div className="py-3.5 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-blue-100 border border-[#121212] flex items-center justify-center shrink-0">
-                <UserCheck className="w-5 h-5 text-blue-700" />
-              </div>
-              <div>
-                <p className="text-xs font-black text-[#121212]">
-                  Tài khoản mới được tạo và xác thực qua Google OAuth
-                </p>
-                <p className="text-[11px] text-slate-500 font-medium">
-                  Email: <strong>sinhvien.hutech@gmail.com</strong> · Mục tiêu: <strong>650+</strong>
-                </p>
-              </div>
-            </div>
-            <span className="text-[11px] font-bold text-slate-400 shrink-0">34 phút trước</span>
-          </div>
-
-          {/* Item 3 */}
-          <div className="py-3.5 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-purple-100 border border-[#121212] flex items-center justify-center shrink-0">
-                <Sparkles className="w-5 h-5 text-purple-700" />
-              </div>
-              <div>
-                <p className="text-xs font-black text-[#121212]">
-                  Trợ lý AI TOEIC Tutor đã giải đáp thắc mắc ngữ pháp Part 5
-                </p>
-                <p className="text-[11px] text-slate-500 font-medium">
-                  Chủ đề: <strong>Mệnh đề quan hệ rút gọn</strong> · Thời gian phản hồi: <strong>0.8 giây</strong>
-                </p>
-              </div>
-            </div>
-            <span className="text-[11px] font-bold text-slate-400 shrink-0">1 giờ trước</span>
-          </div>
-
-          {/* Item 4 */}
-          <div className="py-3.5 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-amber-100 border border-[#121212] flex items-center justify-center shrink-0">
-                <ShieldCheck className="w-5 h-5 text-amber-700" />
-              </div>
-              <div>
-                <p className="text-xs font-black text-[#121212]">
-                  Cấu hình bảo mật SMTP Gmail & Xác thực OTP đã đồng bộ
-                </p>
-                <p className="text-[11px] text-slate-500 font-medium">
-                  Cổng: <strong>Gmail SMTP TLS 587</strong> · Trạng thái: <strong>Sẵn sàng gửi thư</strong>
-                </p>
-              </div>
-            </div>
-            <span className="text-[11px] font-bold text-slate-400 shrink-0">2 giờ trước</span>
           </div>
         </div>
       </div>

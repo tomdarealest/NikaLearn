@@ -86,12 +86,36 @@ export function middleware(request: NextRequest) {
           if (role !== 'ADMIN' && role !== 'TEACHER') {
             if (pathname.startsWith('/api')) {
               return new NextResponse(
-                JSON.stringify({ success: false, message: 'Forbidden: Yêu cầu quyền quản trị viên' }),
+                JSON.stringify({ success: false, message: 'Forbidden: Yêu cầu quyền quản trị viên hoặc giảng viên' }),
                 { status: 403, headers: { 'content-type': 'application/json' } }
               );
             }
             // Chặn người dùng thường cố tình gõ link /admin
             return NextResponse.redirect(new URL('/403', request.url));
+          }
+
+          // Giới hạn phân quyền nghiêm ngặt cho TEACHER tại Edge Middleware:
+          // Teacher chỉ được phép vào: /admin/exams, /admin/student-results, /admin/comments
+          if (role === 'TEACHER') {
+            const isTeacherAllowed =
+              pathname.startsWith('/admin/exams') ||
+              pathname.startsWith('/admin/student-results') ||
+              pathname.startsWith('/admin/comments') ||
+              pathname.startsWith('/api/admin/exams') ||
+              pathname.startsWith('/api/admin/student-results') ||
+              pathname.startsWith('/api/admin/comments') ||
+              pathname.startsWith('/api/exam-comments');
+
+            if (!isTeacherAllowed) {
+              if (pathname.startsWith('/api')) {
+                return new NextResponse(
+                  JSON.stringify({ success: false, message: 'Forbidden: Giảng viên không có quyền truy cập chức năng này' }),
+                  { status: 403, headers: { 'content-type': 'application/json' } }
+                );
+              }
+              // Tự động chuyển hướng Giáo viên về trang quản trị chuyên môn
+              return NextResponse.redirect(new URL('/admin/exams', request.url));
+            }
           }
         } else {
           // Token giả mạo hoặc sai định dạng

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ShieldAlert, ArrowLeft, Home } from 'lucide-react';
+import { ShieldAlert, Home } from 'lucide-react';
 import PageContainer from '@/components/PageContainer';
 import PageShell from '@/components/PageShell';
 
@@ -19,18 +19,12 @@ export default function Forbidden403Page() {
             </p>
           </div>
 
-          <div className="pt-2 flex flex-col sm:flex-row gap-3">
+          <div className="pt-2">
             <Link
               href="/"
-              className="flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 bg-[#6B8045] hover:bg-[#586b37] text-white font-bold rounded-xl border-2 border-[#121212] shadow-[3px_3px_0_#121212] transition"
+              className="w-full inline-flex items-center justify-center gap-2 py-3 px-6 bg-[#6B8045] hover:bg-[#586b37] text-white font-bold rounded-xl border-2 border-[#121212] shadow-[3px_3px_0_#121212] transition"
             >
               <Home className="w-4 h-4" /> Về trang chủ
-            </Link>
-            <Link
-              href="/auth/login"
-              className="flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 bg-white hover:bg-slate-50 text-slate-800 font-bold rounded-xl border-2 border-[#121212] shadow-[3px_3px_0_#121212] transition"
-            >
-              <ArrowLeft className="w-4 h-4" /> Đăng nhập lại
             </Link>
           </div>
         </div>

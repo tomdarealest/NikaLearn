@@ -3,11 +3,10 @@
 import { ToastProvider } from "@/contexts/ToastContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRouter, usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { motion } from "framer-motion";
 import {
   Loader,
-  BookOpen,
   LayoutDashboard,
   Settings,
   LogOut,
@@ -18,12 +17,10 @@ import {
   Moon,
   ChevronRight,
   ChevronDown,
-  FolderTree,
-  FileText,
   Users,
   ClipboardList,
   Brain,
-  Mic,
+  GraduationCap,
   ShieldCheck,
 } from "lucide-react";
 import Link from "next/link";
@@ -57,22 +54,9 @@ const navigationGroups: { label: string; items: NavItem[] }[] = [
       { id: "dashboard", label: "Bảng điều khiển", href: "/admin", icon: LayoutDashboard },
       { id: "users", label: "Quản lý người dùng", href: "/admin/users", icon: Users },
       { id: "exams", label: "Ngân hàng đề thi TOEIC", href: "/admin/exams", icon: ClipboardList },
+      { id: "student-results", label: "Kết quả bài làm SV", href: "/admin/student-results", icon: GraduationCap },
       { id: "review", label: "Gia sư AI & Ôn tập", href: "/admin/review", icon: Brain },
-      { id: "interview", label: "Phỏng vấn AI", href: "/admin/interview", icon: Mic },
-    ],
-  },
-  {
-    label: "GIÁO TRÌNH & NỘI DUNG",
-    items: [
-      {
-        id: "content",
-        label: "Quản lý bài học",
-        icon: BookOpen,
-        children: [
-          { id: "categories", label: "Danh mục", href: "/admin/categories", icon: FolderTree },
-          { id: "lessons", label: "Bài học & Lộ trình", href: "/admin/lessons", icon: FileText },
-        ],
-      },
+      { id: "comments", label: "Bình luận & Góp ý", href: "/admin/comments", icon: MessageSquare },
     ],
   },
   {
@@ -87,10 +71,9 @@ function getBreadcrumb(pathname: string): { parent: string; current: string } {
   if (pathname === "/admin") return { parent: "Quản trị", current: "Bảng điều khiển" };
   if (pathname.startsWith("/admin/users")) return { parent: "Quản trị", current: "Người dùng & Sinh viên" };
   if (pathname.startsWith("/admin/exams")) return { parent: "Quản trị", current: "Ngân hàng đề thi" };
+  if (pathname.startsWith("/admin/student-results")) return { parent: "Quản trị", current: "Kết quả bài làm SV" };
   if (pathname.startsWith("/admin/review")) return { parent: "Quản trị", current: "Gia sư AI" };
-  if (pathname.startsWith("/admin/interview")) return { parent: "Quản trị", current: "Phỏng vấn AI" };
-  if (pathname.startsWith("/admin/categories")) return { parent: "Nội dung", current: "Danh mục khóa học" };
-  if (pathname.startsWith("/admin/lessons")) return { parent: "Nội dung", current: "Bài học & Lộ trình" };
+  if (pathname.startsWith("/admin/comments")) return { parent: "Quản trị", current: "Bình luận & Góp ý" };
   if (pathname.startsWith("/admin/settings")) return { parent: "Hệ thống", current: "Cài đặt bảo mật" };
   return { parent: "Quản trị", current: "Admin Hub" };
 }
@@ -111,19 +94,11 @@ export default function AdminLayout({
   const pathname = usePathname();
   const { user, isLoading, isAuthenticated, logout } = useAuth();
   const [mounted, setMounted] = useState(false);
-  const [contentMenuOpen, setContentMenuOpen] = useState(
-    () => pathname.startsWith("/admin/categories") || pathname.startsWith("/admin/lessons")
-  );
+  const [contentMenuOpen, setContentMenuOpen] = useState(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
-
-  useEffect(() => {
-    if (pathname.startsWith("/admin/categories") || pathname.startsWith("/admin/lessons")) {
-      setContentMenuOpen(true);
-    }
-  }, [pathname]);
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -131,6 +106,54 @@ export default function AdminLayout({
     }
   }, [isLoading, isAuthenticated, router]);
 
+  const userRole = user?.role?.toLowerCase();
+  const isTeacher = userRole === "teacher";
+  const hasAccess = userRole === "admin" || isTeacher;
+
+  // Giới hạn quyền cho Giáo viên/Trợ giảng: chỉ được dùng Module Ngân hàng đề thi (/admin/exams), Kết quả SV (/admin/student-results) & Bình luận (/admin/comments)
+  useEffect(() => {
+    if (isTeacher && mounted && isAuthenticated) {
+      const isAllowed =
+        pathname.startsWith("/admin/exams") ||
+        pathname.startsWith("/admin/student-results") ||
+        pathname.startsWith("/admin/comments");
+      if (!isAllowed) {
+        router.replace("/admin/exams");
+      }
+    }
+  }, [isTeacher, mounted, isAuthenticated, pathname, router]);
+
+  // Menu điều hướng dành riêng cho Giáo viên / Trợ giảng (Hook phải được gọi trước mọi early return)
+  const visibleNavigationGroups = useMemo(() => {
+    if (!isTeacher) return navigationGroups;
+    return [
+      {
+        label: "CHỨC NĂNG GIẢNG VIÊN",
+        items: [
+          {
+            id: "exams",
+            label: "Ngân hàng đề thi TOEIC",
+            href: "/admin/exams",
+            icon: ClipboardList,
+          },
+          {
+            id: "student-results",
+            label: "Kết quả bài làm SV",
+            href: "/admin/student-results",
+            icon: GraduationCap,
+          },
+          {
+            id: "comments",
+            label: "Bình luận & Góp ý",
+            href: "/admin/comments",
+            icon: MessageSquare,
+          },
+        ],
+      },
+    ];
+  }, [isTeacher]);
+
+  // Early returns bắt đầu từ đây (sau toàn bộ Hooks)
   if (!mounted || isLoading) {
     return (
       <div className="min-h-screen bg-[#FBF9F4] flex items-center justify-center">
@@ -143,9 +166,6 @@ export default function AdminLayout({
   }
 
   if (!isAuthenticated) return null;
-
-  const userRole = user?.role?.toLowerCase();
-  const hasAccess = userRole === "admin" || userRole === "teacher";
 
   if (!hasAccess) {
     return (
@@ -169,6 +189,28 @@ export default function AdminLayout({
     );
   }
 
+  // Chặn hiển thị màn hình nếu Giáo viên đang truy cập trang không được phép
+  if (
+    isTeacher &&
+    !pathname.startsWith("/admin/exams") &&
+    !pathname.startsWith("/admin/student-results") &&
+    !pathname.startsWith("/admin/comments")
+  ) {
+    return (
+      <div className="min-h-screen bg-[#FBF9F4] flex items-center justify-center p-4">
+        <div className="text-center max-w-md bg-[#FFFDF9] rounded-3xl shadow-[6px_6px_0_#121212] border-2 border-[#121212] p-8">
+          <div className="inline-flex items-center justify-center w-14 h-14 bg-amber-100 border-2 border-[#121212] rounded-2xl mb-5 shadow-[2px_2px_0_#121212]">
+            <ShieldCheck className="w-7 h-7 text-amber-600" />
+          </div>
+          <h2 className="text-xl font-black text-[#121212] mb-2">Đang chuyển hướng...</h2>
+          <p className="text-slate-600 text-sm font-medium mb-6">
+            Tài khoản Giáo viên / Trợ giảng chỉ được truy cập Ngân hàng đề thi, Kết quả bài làm SV và Bình luận & Góp ý.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   const isActive = (href: string) => {
     if (href === "/admin") return pathname === "/admin";
     return pathname.startsWith(href);
@@ -176,7 +218,7 @@ export default function AdminLayout({
 
   const breadcrumb = getBreadcrumb(pathname);
   const initials = getUserInitials(user?.full_name);
-  const displayName = user?.full_name || "Quản trị viên";
+  const displayName = user?.full_name || (isTeacher ? "Giáo viên / Trợ giảng" : "Quản trị viên");
 
   return (
     <ToastProvider>
@@ -191,17 +233,19 @@ export default function AdminLayout({
                 <div className="flex items-center gap-1.5">
                   <span className="text-base font-black text-[#121212] leading-tight">NikaLearn</span>
                   <span className="bg-[#FFD23F] text-[#121212] border border-[#121212] text-[8px] font-black px-1.5 py-0.2 rounded shadow-[1px_1px_0_#121212] uppercase">
-                    ADMIN
+                    {isTeacher ? "TEACHER" : "ADMIN"}
                   </span>
                 </div>
-                <p className="text-[11px] font-bold text-slate-500">Cổng Quản Trị Hệ Thống</p>
+                <p className="text-[11px] font-bold text-slate-500">
+                  {isTeacher ? "Cổng Giáo Viên / Trợ Giảng" : "Cổng Quản Trị Hệ Thống"}
+                </p>
               </div>
             </Link>
           </div>
 
           {/* Navigation */}
           <nav className="flex-1 px-3 py-4 overflow-y-auto space-y-5">
-            {navigationGroups.map((group) => (
+            {visibleNavigationGroups.map((group) => (
               <div key={group.label}>
                 <p className="px-3 mb-2 text-[10px] font-black tracking-widest text-slate-400 uppercase">
                   {group.label}
@@ -365,7 +409,7 @@ export default function AdminLayout({
           </header>
 
           {/* Page content */}
-          <div className="flex-1 overflow-auto">
+          <div className="flex-1 overflow-x-clip">
             <motion.div
               key={pathname}
               initial={{ opacity: 0, y: 6 }}

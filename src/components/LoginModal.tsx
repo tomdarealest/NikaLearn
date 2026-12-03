@@ -191,7 +191,7 @@ export default function LoginModal({ isOpen, onClose, onSwitchToRegister }: Logi
           {!unverifiedUser ? (
             <>
               <div>
-                <h2 className="text-xl font-black text-[#121212] tracking-tight">Chào mừng trở lại 👋</h2>
+                <h2 className="text-xl font-black text-[#121212] tracking-tight">Chào mừng trở lại</h2>
                 <p className="text-muted-foreground text-xs font-semibold mt-1">
                   Đăng nhập bằng Email, Số điện thoại hoặc Tên đăng nhập.
                 </p>

@@ -1,11 +1,51 @@
 import { supabaseAdmin } from '@/lib/supabase';
+import { queryBuilder } from '@/lib/db';
 import { geminiGenerateText, geminiKeyErrorResponse, getGeminiApiKey } from '@/lib/ai-gemini';
-import { DICTIONARY_SYSTEM_PROMPT } from '@/lib/prompts';
+import {
+  DICTIONARY_SYSTEM_PROMPT,
+  EXAM_REVIEW_SYSTEM_PROMPT,
+  buildPersonalizedExamReviewSystemPrompt,
+  StudentProficiencyProfile,
+  StudentPartProficiency,
+} from '@/lib/prompts';
 import { NextResponse } from 'next/server';
 
 export interface ChatHistoryItem {
   role: 'user' | 'assistant';
   content: string;
+}
+
+export interface ExamQuestionDetail {
+  questionNumber: number;
+  partNumber: number;
+  questionText: string;
+  userAnswer?: string;
+  correctAnswer: string;
+  options?: any;
+  explanation?: string;
+  transcript?: string;
+  isCorrect?: boolean;
+}
+
+export interface ExamAiContext {
+  attemptId?: string;
+  testTitle?: string;
+  selectedParts?: number[];
+  weakParts?: Array<{
+    part: number;
+    wrongCount: number;
+    totalCount: number;
+    wrongQuestions: number[];
+    accuracy?: number;
+  }>;
+  goodParts?: Array<{
+    part: number;
+    correctCount: number;
+    totalCount: number;
+    accuracy?: number;
+  }>;
+  skippedPartsInScope?: number[];
+  questionDetails?: ExamQuestionDetail[];
 }
 
 export interface DictionaryEntry {
@@ -239,6 +279,263 @@ export async function queryDictionaryContext(targetWord: string | null): Promise
   }
 }
 
+function isValidUUID(value?: string | null): value is string {
+  if (!value || typeof value !== 'string') return false;
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value.trim());
+}
+
+/**
+ * Truy vấn lịch sử các lượt làm bài từ test_attempts để xây dựng hồ sơ năng lực thực tế
+ */
+export async function getStudentProficiencyProfile(
+  userId: string
+): Promise<StudentProficiencyProfile | null> {
+  if (!userId) return null;
+
+  try {
+    let attempts: any[] = [];
+    if (supabaseAdmin) {
+      const { data, error } = await supabaseAdmin
+        .from('test_attempts')
+        .select('id, test_id, user_answers, selected_parts, total_questions, correct_count, created_at')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: true });
+      if (!error && data) {
+        attempts = data;
+      }
+    }
+
+    if (attempts.length === 0) {
+      attempts = await queryBuilder('test_attempts', {
+        filters: { user_id: userId },
+        orderBy: { column: 'created_at', ascending: true },
+      }).catch(() => []);
+    }
+
+    if (!attempts || attempts.length === 0) {
+      return null;
+    }
+
+    const accuracies: number[] = [];
+    for (const a of attempts) {
+      const totalQ = Number(a.total_questions) || 200;
+      const correct = Number(a.correct_count) || 0;
+      const acc = totalQ > 0 ? Math.min(100, Math.max(0, (correct / totalQ) * 100)) : 0;
+      accuracies.push(acc);
+    }
+
+    const totalAttempts = attempts.length;
+    const averageAccuracy = Math.round(
+      accuracies.reduce((sum, val) => sum + val, 0) / totalAttempts
+    );
+    const highestAccuracy = Math.round(Math.max(...accuracies));
+
+    let level: 'weak' | 'average' | 'good' = 'average';
+    let levelLabel = 'Trung bình (40% - 69%)';
+    if (averageAccuracy < 40) {
+      level = 'weak';
+      levelLabel = 'Yếu / Cần củng cố nền tảng (< 40%)';
+    } else if (averageAccuracy >= 70) {
+      level = 'good';
+      levelLabel = 'Khá / Giỏi (>= 70%)';
+    }
+
+    // Tính điểm mạnh / yếu theo từng Part (Part 1 - 7) từ questions + user_answers
+    const partAgg: Record<number, { correct: number; total: number }> = {
+      1: { correct: 0, total: 0 },
+      2: { correct: 0, total: 0 },
+      3: { correct: 0, total: 0 },
+      4: { correct: 0, total: 0 },
+      5: { correct: 0, total: 0 },
+      6: { correct: 0, total: 0 },
+      7: { correct: 0, total: 0 },
+    };
+
+    const uniqueTestIds = [...new Set(attempts.map((a) => a.test_id).filter(Boolean))];
+    if (supabaseAdmin && uniqueTestIds.length > 0) {
+      const { data: qRows } = await supabaseAdmin
+        .from('questions')
+        .select('test_id, question_number, part_number, correct_option')
+        .in('test_id', uniqueTestIds);
+
+      if (qRows && qRows.length > 0) {
+        const questionsByTest = new Map<string, Array<{ question_number: number; part_number: number; correct_option: string }>>();
+        for (const q of qRows) {
+          if (!q.test_id || !q.part_number) continue;
+          const list = questionsByTest.get(q.test_id) || [];
+          list.push({
+            question_number: Number(q.question_number),
+            part_number: Number(q.part_number),
+            correct_option: String(q.correct_option || '').trim().toUpperCase(),
+          });
+          questionsByTest.set(q.test_id, list);
+        }
+
+        for (const a of attempts) {
+          const testQs = questionsByTest.get(a.test_id);
+          if (!testQs || testQs.length === 0) continue;
+
+          const userAnswers = (a.user_answers && typeof a.user_answers === 'object') ? a.user_answers : {};
+          const selectedParts: number[] = Array.isArray(a.selected_parts)
+            ? a.selected_parts.map(Number).filter((n: number) => !isNaN(n) && n >= 1 && n <= 7)
+            : [];
+
+          for (const q of testQs) {
+            if (q.part_number < 1 || q.part_number > 7) continue;
+            const rawAns = userAnswers[q.question_number] ?? userAnswers[String(q.question_number)];
+            const hasAnswered = typeof rawAns === 'string' && rawAns.trim().length > 0;
+            const inSelectedScope = selectedParts.length > 0 ? selectedParts.includes(q.part_number) : hasAnswered;
+
+            if (!inSelectedScope) continue;
+
+            partAgg[q.part_number].total += 1;
+            if (hasAnswered && rawAns.trim().toUpperCase() === q.correct_option) {
+              partAgg[q.part_number].correct += 1;
+            }
+          }
+        }
+      }
+    }
+
+    const allParts: StudentPartProficiency[] = [];
+    for (let p = 1; p <= 7; p++) {
+      const item = partAgg[p];
+      if (item.total > 0) {
+        allParts.push({
+          part: p,
+          correct: item.correct,
+          total: item.total,
+          accuracy: Math.round((item.correct / item.total) * 100),
+        });
+      }
+    }
+
+    const strongParts = allParts.filter((p) => p.accuracy >= 70);
+    const weakParts = allParts.filter((p) => p.accuracy < 70);
+
+    return {
+      totalAttempts,
+      averageAccuracy,
+      highestAccuracy,
+      level,
+      levelLabel,
+      strongParts,
+      weakParts,
+      allParts,
+    };
+  } catch (err) {
+    console.warn('[Student Proficiency Query Warning]:', err);
+    return null;
+  }
+}
+
+export interface StoredExamChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  created_at: string;
+}
+
+/**
+ * Tải lại lịch sử hội thoại theo attempt_id (có kiểm tra quyền sở hữu user_id)
+ */
+export async function getAttemptChatHistory(
+  attemptId: string,
+  userId: string
+): Promise<{ authorized: boolean; messages: StoredExamChatMessage[] }> {
+  if (!supabaseAdmin || !isValidUUID(attemptId) || !userId) {
+    return { authorized: false, messages: [] };
+  }
+
+  try {
+    const { data: attemptRow, error: attErr } = await supabaseAdmin
+      .from('test_attempts')
+      .select('id, user_id')
+      .eq('id', attemptId)
+      .single();
+
+    if (attErr || !attemptRow || attemptRow.user_id !== userId) {
+      return { authorized: false, messages: [] };
+    }
+
+    const { data: chatRows, error: chatErr } = await supabaseAdmin
+      .from('exam_ai_chats')
+      .select('id, role, content, created_at')
+      .eq('attempt_id', attemptId)
+      .eq('user_id', userId)
+      .order('created_at', { ascending: true });
+
+    if (chatErr) {
+      console.warn('[Exam AI Chat History Read Warning]:', chatErr.message);
+      return { authorized: true, messages: [] };
+    }
+
+    const messages: StoredExamChatMessage[] = (chatRows || []).map((row: any) => ({
+      id: String(row.id),
+      role: row.role === 'user' ? 'user' : 'assistant',
+      content: String(row.content || ''),
+      created_at: String(row.created_at || new Date().toISOString()),
+    }));
+
+    return { authorized: true, messages };
+  } catch (err) {
+    console.warn('[Exam AI Chat History Error]:', err);
+    return { authorized: false, messages: [] };
+  }
+}
+
+/**
+ * Lưu cặp tin nhắn user & assistant vào bảng exam_ai_chats
+ */
+export async function saveAttemptChatMessages(
+  attemptId: string | undefined,
+  userId: string | undefined,
+  userContent: string,
+  assistantContent: string
+): Promise<void> {
+  if (!supabaseAdmin || !isValidUUID(attemptId) || !userId) return;
+  if (!userContent.trim() || !assistantContent.trim()) return;
+
+  try {
+    // Đảm bảo attempt thuộc về đúng user đang đăng nhập
+    const { data: attemptRow } = await supabaseAdmin
+      .from('test_attempts')
+      .select('id, user_id')
+      .eq('id', attemptId)
+      .single();
+
+    if (!attemptRow || attemptRow.user_id !== userId) {
+      return;
+    }
+
+    const userTime = new Date();
+    const assistantTime = new Date(userTime.getTime() + 10);
+
+    const { error } = await supabaseAdmin.from('exam_ai_chats').insert([
+      {
+        attempt_id: attemptId,
+        user_id: userId,
+        role: 'user',
+        content: userContent,
+        created_at: userTime.toISOString(),
+      },
+      {
+        attempt_id: attemptId,
+        user_id: userId,
+        role: 'assistant',
+        content: assistantContent,
+        created_at: assistantTime.toISOString(),
+      },
+    ]);
+
+    if (error) {
+      console.warn('[Exam AI Chat Save Warning]:', error.message);
+    }
+  } catch (err) {
+    console.warn('[Exam AI Chat Save Error]:', err);
+  }
+}
+
 /**
  * Handle AI Tutor & Dictionary chat request with 3-step Cost-Saving Pipeline
  */
@@ -246,10 +543,15 @@ export async function handleAiTutorChat(body: {
   message?: string;
   targetWord?: string;
   history?: ChatHistoryItem[];
+  examContext?: ExamAiContext;
+  userId?: string;
 }) {
   const message = typeof body.message === 'string' ? body.message.trim() : '';
   const history: ChatHistoryItem[] = Array.isArray(body.history) ? body.history : [];
   const explicitWord = typeof body.targetWord === 'string' ? body.targetWord.trim() : undefined;
+  const examContext = body.examContext;
+  const hasExamContext = Boolean(examContext && typeof examContext === 'object');
+  const userId = typeof body.userId === 'string' ? body.userId.trim() : undefined;
 
   if (!message && !explicitWord) {
     return NextResponse.json({ error: 'Message or targetWord is required' }, { status: 400 });
@@ -257,7 +559,135 @@ export async function handleAiTutorChat(body: {
 
   const effectiveMessage = message || `Giải thích từ "${explicitWord}"`;
 
-  // STEP 1: Zero-Cost Bouncer
+  // SPECIAL PIPELINE: Exam Context Mode (Khi được gọi từ ExamAiTutorCard tại trang kết quả thi)
+  if (hasExamContext && examContext) {
+    // Check if question has exam intent (câu hỏi, số thứ tự, part, lỗi sai, ngữ pháp, mẹo, etc.)
+    const hasExamIntent =
+      /(?:câu\s*\d+|\b\d+\b|part\s*\d+|đáp\s*án|tại\s*sao|giải\s*thích|lỗi|sai|đúng|ngữ\s*pháp|từ\s*vựng|mẹo|review|bài|chữa|tổng\s*kết|lộ\s*trình)/i.test(
+        effectiveMessage
+      );
+
+    // Bỏ qua bouncer đối với các câu hỏi về bài thi hoặc câu ngắn/số thứ tự
+    if (!hasExamIntent) {
+      const bouncerReply = checkZeroCostBouncer(effectiveMessage);
+      if (bouncerReply) {
+        await saveAttemptChatMessages(examContext.attemptId, userId, effectiveMessage, bouncerReply);
+        return NextResponse.json({
+          success: true,
+          reply: bouncerReply,
+          model: 'zero-cost-bouncer',
+          ragUsed: false,
+          bouncerHit: true,
+          matchedWordData: null,
+        });
+      }
+    }
+
+    if (!getGeminiApiKey()) {
+      return geminiKeyErrorResponse();
+    }
+
+    // Lấy song song hồ sơ năng lực học viên và lịch sử chat cũ (nếu client chưa gửi đủ)
+    const [proficiencyProfile, storedChat] = await Promise.all([
+      userId ? getStudentProficiencyProfile(userId) : Promise.resolve(null),
+      history.length === 0 && userId && isValidUUID(examContext.attemptId)
+        ? getAttemptChatHistory(examContext.attemptId, userId)
+        : Promise.resolve({ authorized: false, messages: [] }),
+    ]);
+
+    const effectiveHistory: ChatHistoryItem[] =
+      history.length > 0
+        ? history
+        : storedChat.messages.map((m) => ({ role: m.role, content: m.content }));
+
+    const personalizedSystemPrompt = buildPersonalizedExamReviewSystemPrompt(proficiencyProfile);
+
+    // Trích xuất số câu hỏi học viên nhắc tới trong tin nhắn
+    const qMatches: number[] = [];
+    const qRegex = /(?:câu\s*|question\s*|#\s*)?(\b\d+\b)/gi;
+    let match: RegExpExecArray | null;
+    while ((match = qRegex.exec(effectiveMessage)) !== null) {
+      const num = parseInt(match[1], 10);
+      if (!isNaN(num) && num >= 1 && num <= 200) {
+        qMatches.push(num);
+      }
+    }
+
+    const uniqueQNums = [...new Set(qMatches)];
+    const allQuestions = Array.isArray(examContext.questionDetails) ? examContext.questionDetails : [];
+
+    let relevantQuestions: ExamQuestionDetail[] = [];
+    if (uniqueQNums.length > 0) {
+      // Ưu tiên câu hỏi cụ thể được người dùng hỏi
+      relevantQuestions = allQuestions
+        .filter((q) => uniqueQNums.includes(q.questionNumber))
+        .slice(0, 5);
+    }
+
+    // Nếu không nhắc số câu cụ thể, chọn tối đa 5 câu làm sai tiêu biểu trong phạm vi selectedParts
+    if (relevantQuestions.length === 0) {
+      const wrongList = allQuestions.filter((q) => q.isCorrect === false);
+      relevantQuestions = (wrongList.length > 0 ? wrongList : allQuestions).slice(0, 5);
+    }
+
+    // Nén dữ liệu câu hỏi thành object tối giản để tiết kiệm token
+    const compactQuestions = relevantQuestions.map((q) => ({
+      cau: q.questionNumber,
+      part: q.partNumber,
+      de_bai: q.questionText || '',
+      cac_lua_chon: q.options || {},
+      hoc_vien_chon: q.userAnswer || 'Chưa trả lời',
+      dap_an_dung: q.correctAnswer,
+      giai_thich_goc: q.explanation || '',
+      transcript: q.transcript || '',
+    }));
+
+    const historyText = effectiveHistory
+      .slice(-8)
+      .map((m) => `${m.role === 'user' ? 'Học viên' : 'Gia sư AI'}: ${m.content}`)
+      .join('\n');
+
+    const prompt = `<exam_context>
+Thong_tin_de_thi:
+- Tên đề: ${examContext.testTitle || 'TOEIC Test'}
+- Phạm vi Part học viên chọn ôn: ${(examContext.selectedParts || []).join(', ') || 'Tất cả 7 Part'}
+- Các Part làm chưa tốt: ${JSON.stringify(examContext.weakParts || [])}
+- Các Part làm tốt: ${JSON.stringify(examContext.goodParts || [])}
+- Các Part chưa làm trong phạm vi: ${JSON.stringify(examContext.skippedPartsInScope || [])}
+
+Chi_tiet_cau_hoi_lien_quan:
+${JSON.stringify(compactQuestions, null, 2)}
+</exam_context>
+
+LỊCH SỬ HỘI THOẠI TRONG PHIÊN:
+${historyText || '(Chưa có hội thoại trước đó)'}
+
+CÂU HỎI CỦA HỌC VIÊN:
+${effectiveMessage}`;
+
+    const { text, model } = await geminiGenerateText({
+      prompt,
+      systemInstruction: personalizedSystemPrompt,
+      maxOutputTokens: 2500,
+      temperature: 0.3,
+      allowContinuation: true,
+    });
+
+    // Lưu lịch sử hội thoại theo attempt_id vào Supabase
+    await saveAttemptChatMessages(examContext.attemptId, userId, effectiveMessage, text);
+
+    return NextResponse.json({
+      success: true,
+      reply: text,
+      model,
+      ragUsed: false,
+      examContextUsed: true,
+      personalizedLevel: proficiencyProfile?.level || null,
+      matchedWordData: null,
+    });
+  }
+
+  // STEP 1: Zero-Cost Bouncer (Dành cho trang tra từ vựng / ai-tutor thông thường)
   const bouncerReply = checkZeroCostBouncer(effectiveMessage);
   if (bouncerReply) {
     return NextResponse.json({

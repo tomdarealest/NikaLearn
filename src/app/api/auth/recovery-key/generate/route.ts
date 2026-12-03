@@ -124,7 +124,7 @@ export async function POST(request: NextRequest) {
         success: true,
         message: '16 recovery keys đã được tạo thành công',
         recoveryKeys, // Return keys for user to save
-        warning: '⚠️ Lưu ý: Hãy lưu các recovery keys này ở nơi an toàn. Mỗi key chỉ có thể sử dụng một lần để khôi phục mật khẩu.',
+        warning: 'Lưu ý: Hãy lưu các recovery keys này ở nơi an toàn. Mỗi key chỉ có thể sử dụng một lần để khôi phục mật khẩu.',
       },
       { status: 200 }
     );

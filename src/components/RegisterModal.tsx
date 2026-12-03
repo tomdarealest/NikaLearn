@@ -266,7 +266,7 @@ export default function RegisterModal({ isOpen, onClose, onSwitchToLogin }: Regi
                 className="space-y-4"
               >
                 <div>
-                  <h2 className="text-xl font-black text-[#121212] tracking-tight">Tạo tài khoản mới ✨</h2>
+                  <h2 className="text-xl font-black text-[#121212] tracking-tight">Tạo tài khoản mới</h2>
                   <p className="text-muted-foreground text-xs font-semibold mt-1">
                     Bắt đầu lộ trình chinh phục chứng chỉ TOEIC & CNTT cùng NikaLearn.
                   </p>

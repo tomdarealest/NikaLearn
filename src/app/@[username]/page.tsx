@@ -4,10 +4,11 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { UserProfile, ActivityData, ProfileTab } from '@/types/profile';
 import ActivityHeatmap from '@/components/ActivityHeatmap';
-import ProfileStats from '@/components/ProfileStats';
+import ExamAccuracyChart from '@/components/ExamAccuracyChart';
+
 import PageContainer from '@/components/PageContainer';
 import AvatarWithProBadge from '@/components/AvatarWithProBadge';
-import { Calendar, Github, Mail, MapPin, Award, Clock, BookOpen, FileText } from 'lucide-react';
+import { Calendar, Github, Mail, MapPin, Award, Clock, BookOpen, FileText, UserX } from 'lucide-react';
 
 export default function UserProfilePage() {
   const params = useParams();
@@ -79,7 +80,7 @@ export default function UserProfilePage() {
       <PageContainer>
         <div className="flex items-center justify-center min-h-screen">
           <div className="text-center">
-            <div className="text-6xl mb-4">😔</div>
+            <UserX className="w-16 h-16 mx-auto mb-4 text-gray-400" />
             <h1 className="text-2xl font-bold text-gray-900 mb-2">Không tìm thấy người dùng</h1>
             <p className="text-gray-600">{error || 'Người dùng không tồn tại hoặc đã bị xóa'}</p>
           </div>
@@ -137,7 +138,7 @@ export default function UserProfilePage() {
                       <div className="flex items-center gap-2">
                         <Award className="w-4 h-4 text-orange-500" />
                         <span className="font-semibold text-orange-600">
-                          🔥 {profile.learning_streak} ngày streak
+                          {profile.learning_streak} ngày streak
                         </span>
                       </div>
                     )}
@@ -166,10 +167,6 @@ export default function UserProfilePage() {
           </div>
         </div>
 
-        {/* Stats Grid */}
-        <div className="mb-6">
-          <ProfileStats profile={profile} />
-        </div>
 
         {/* Activity Heatmap */}
         {activityData && (

@@ -1834,7 +1834,7 @@ export default function CreateToeicTestPage() {
                       </span>
                     </div>
                     <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                      Hệ thống sẽ nạp toàn bộ câu hỏi (Part 1 ➔ Part 7) cùng với File Audio, Ảnh tranh,
+                      Hệ thống sẽ nạp toàn bộ câu hỏi (Part 1 đến Part 7) cùng với File Audio, Ảnh tranh,
                       Transcript, các phương án A-B-C-D và lời giải chi tiết vào form.
                     </p>
                   </div>
