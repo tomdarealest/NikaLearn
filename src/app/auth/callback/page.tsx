@@ -102,10 +102,19 @@ function AuthCallbackContent() {
           throw new Error(syncData.message || "Đồng bộ tài khoản thất bại");
         }
 
-        // 3. Authenticated successfully! Redirect to home
+        // 3. Authenticated successfully! Redirect to saved callbackUrl or home
         const successParam = intent === "register" ? `register_success=${provider}` : `login_success=${provider}`;
+        let targetRedirect = `/?${successParam}`;
+        try {
+          const savedCallback = sessionStorage.getItem("auth_callback_url");
+          if (savedCallback && savedCallback.startsWith("/") && !savedCallback.startsWith("//")) {
+            targetRedirect = savedCallback;
+          }
+          sessionStorage.removeItem("auth_callback_url");
+        } catch {}
+
         if (isMounted) {
-          router.replace(`/?${successParam}`);
+          router.replace(targetRedirect);
         }
       } catch (err: any) {
         console.error("Auth callback error:", err);

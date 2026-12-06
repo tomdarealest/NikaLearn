@@ -22,6 +22,8 @@ import {
   Brain,
   GraduationCap,
   ShieldCheck,
+  Menu,
+  X,
 } from "lucide-react";
 import Link from "next/link";
 import BrandLogo from "@/components/BrandLogo";
@@ -95,10 +97,16 @@ export default function AdminLayout({
   const { user, isLoading, isAuthenticated, logout } = useAuth();
   const [mounted, setMounted] = useState(false);
   const [contentMenuOpen, setContentMenuOpen] = useState(false);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Tự động đóng Drawer trên mobile/tablet khi điều hướng sang trang mới
+  useEffect(() => {
+    setMobileSidebarOpen(false);
+  }, [pathname]);
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -222,25 +230,53 @@ export default function AdminLayout({
 
   return (
     <ToastProvider>
-      <div className="min-h-screen bg-[#F7F4EB] text-[#121212] flex">
-        {/* Sidebar */}
-        <aside className="fixed left-0 top-0 h-screen w-[265px] bg-[#FFFDF9] border-r-2 border-[#121212] flex flex-col z-40 shadow-sm">
+      <div className="min-h-screen bg-[#F7F4EB] text-[#121212] flex overflow-x-clip">
+        {/* Backdrop tối mờ khi mở Sidebar Drawer trên Mobile & Tablet */}
+        {mobileSidebarOpen && (
+          <div
+            onClick={() => setMobileSidebarOpen(false)}
+            className="fixed inset-0 bg-black/50 backdrop-blur-[1px] z-40 lg:hidden"
+            aria-hidden="true"
+          />
+        )}
+
+        {/* Sidebar: Drawer trượt trên Mobile/Tablet (< 1024px), cố định trên Desktop (lg:) */}
+        <aside
+          className={`fixed inset-y-0 left-0 h-screen w-[265px] max-w-[85vw] bg-[#FFFDF9] border-r-2 border-[#121212] flex flex-col z-50 transition-transform duration-200 ease-out lg:z-40 lg:translate-x-0 lg:shadow-sm ${
+            mobileSidebarOpen
+              ? "translate-x-0 shadow-[6px_0_24px_rgba(0,0,0,0.2)]"
+              : "-translate-x-full"
+          }`}
+        >
           {/* Brand */}
-          <div className="px-5 pt-6 pb-4 border-b-2 border-[#121212]/10">
-            <Link href="/admin" className="flex items-center gap-3">
-              <BrandLogo href="" height={38} className="rounded-xl border border-[#121212]" />
-              <div>
+          <div className="px-5 pt-5 sm:pt-6 pb-4 border-b-2 border-[#121212]/10 flex items-center justify-between gap-2">
+            <Link
+              href="/admin"
+              onClick={() => setMobileSidebarOpen(false)}
+              className="flex items-center gap-3 min-w-0"
+            >
+              <BrandLogo href="" height={38} className="rounded-xl border border-[#121212] shrink-0" />
+              <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
                   <span className="text-base font-black text-[#121212] leading-tight">NikaLearn</span>
-                  <span className="bg-[#FFD23F] text-[#121212] border border-[#121212] text-[8px] font-black px-1.5 py-0.2 rounded shadow-[1px_1px_0_#121212] uppercase">
+                  <span className="bg-[#FFD23F] text-[#121212] border border-[#121212] text-[8px] font-black px-1.5 py-0.2 rounded shadow-[1px_1px_0_#121212] uppercase shrink-0">
                     {isTeacher ? "TEACHER" : "ADMIN"}
                   </span>
                 </div>
-                <p className="text-[11px] font-bold text-slate-500">
+                <p className="text-[11px] font-bold text-slate-500 truncate">
                   {isTeacher ? "Cổng Giáo Viên / Trợ Giảng" : "Cổng Quản Trị Hệ Thống"}
                 </p>
               </div>
             </Link>
+
+            <button
+              type="button"
+              onClick={() => setMobileSidebarOpen(false)}
+              className="lg:hidden p-1.5 rounded-xl border border-[#121212]/20 bg-white text-slate-600 hover:text-[#121212] hover:bg-slate-100 transition cursor-pointer shrink-0"
+              aria-label="Đóng menu điều hướng"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
 
           {/* Navigation */}
@@ -290,6 +326,7 @@ export default function AdminLayout({
                                     key={child.id}
                                     href={child.href}
                                     prefetch={true}
+                                    onClick={() => setMobileSidebarOpen(false)}
                                     onMouseEnter={() => {
                                       try {
                                         router.prefetch(child.href);
@@ -320,6 +357,7 @@ export default function AdminLayout({
                         key={item.id}
                         href={item.href}
                         prefetch={true}
+                        onClick={() => setMobileSidebarOpen(false)}
                         onMouseEnter={() => {
                           try {
                             router.prefetch(item.href);
@@ -369,23 +407,36 @@ export default function AdminLayout({
           </div>
         </aside>
 
-        {/* Main Workspace */}
-        <main className="flex-1 ml-[265px] flex flex-col min-h-screen">
+        {/* Main Workspace: Full width (100%) on mobile/tablet, offset by 265px sidebar on desktop */}
+        <main className="flex-1 w-full min-w-0 lg:ml-[265px] flex flex-col min-h-screen">
           {/* Top header */}
-          <header className="sticky top-0 z-30 h-16 bg-[#FFFDF9]/95 backdrop-blur-md border-b-2 border-[#121212] flex items-center justify-between px-6 shrink-0">
-            {/* Breadcrumb */}
-            <div className="flex items-center gap-2 text-xs font-bold text-slate-500">
-              <span className="text-slate-400 uppercase tracking-wider">{breadcrumb.parent}</span>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-              <span className="text-[#121212] font-black px-2 py-0.5 bg-[#FFD23F]/30 rounded border border-[#121212]/20">
-                {breadcrumb.current}
-              </span>
+          <header className="sticky top-0 z-30 h-16 bg-[#FFFDF9]/95 backdrop-blur-md border-b-2 border-[#121212] flex items-center justify-between gap-2 px-3 sm:px-6 shrink-0">
+            {/* Left: Mobile Drawer Button + Breadcrumb */}
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={() => setMobileSidebarOpen(true)}
+                className="lg:hidden p-2 rounded-xl border-2 border-[#121212] bg-white hover:bg-[#FFD23F]/40 text-[#121212] shadow-[2px_2px_0_#121212] active:translate-y-0.5 active:shadow-none transition-all cursor-pointer shrink-0"
+                aria-label="Mở menu quản trị"
+              >
+                <Menu className="w-4 h-4 stroke-[2.5]" />
+              </button>
+
+              <div className="flex items-center gap-1.5 sm:gap-2 text-xs font-bold text-slate-500 min-w-0">
+                <span className="hidden sm:inline text-slate-400 uppercase tracking-wider shrink-0">
+                  {breadcrumb.parent}
+                </span>
+                <ChevronRight className="hidden sm:inline w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <span className="text-[#121212] font-black px-2 py-0.5 bg-[#FFD23F]/30 rounded border border-[#121212]/20 truncate max-w-[165px] sm:max-w-none">
+                  {breadcrumb.current}
+                </span>
+              </div>
             </div>
 
             {/* Actions */}
-            <div className="flex items-center gap-3">
-              <div className="hidden md:flex items-center gap-2 bg-white border-2 border-[#121212]/20 focus-within:border-[#6B8045] rounded-xl px-3 py-1.5 w-60 shadow-[1.5px_1.5px_0_rgba(18,18,18,0.06)] transition-all">
-                <Search className="w-3.5 h-3.5 text-slate-400" />
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+              <div className="hidden md:flex items-center gap-2 bg-white border-2 border-[#121212]/20 focus-within:border-[#6B8045] rounded-xl px-3 py-1.5 w-52 lg:w-60 shadow-[1.5px_1.5px_0_rgba(18,18,18,0.06)] transition-all">
+                <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                 <input
                   type="text"
                   placeholder="Tìm kiếm người dùng, đề..."
@@ -396,26 +447,27 @@ export default function AdminLayout({
               <button
                 type="button"
                 onClick={() => router.push("/")}
-                className="flex items-center gap-1.5 px-3.5 py-1.5 bg-[#FFD23F] hover:bg-[#FFE066] text-[#121212] font-black text-xs uppercase tracking-wider rounded-xl border-2 border-[#121212] shadow-[2px_2px_0_#121212] active:translate-y-0.5 active:shadow-none transition-all cursor-pointer"
+                className="flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 bg-[#FFD23F] hover:bg-[#FFE066] text-[#121212] font-black text-xs uppercase tracking-wider rounded-xl border-2 border-[#121212] shadow-[2px_2px_0_#121212] active:translate-y-0.5 active:shadow-none transition-all cursor-pointer"
+                title="Về Trang chủ"
               >
                 <Home className="w-3.5 h-3.5 stroke-[3]" />
                 <span className="hidden sm:inline">Về Trang chủ</span>
               </button>
 
-              <div className="w-9 h-9 bg-[#6B8045] text-white rounded-xl border-2 border-[#121212] flex items-center justify-center font-black text-xs shadow-[2px_2px_0_#121212]">
+              <div className="w-9 h-9 bg-[#6B8045] text-white rounded-xl border-2 border-[#121212] flex items-center justify-center font-black text-xs shadow-[2px_2px_0_#121212] shrink-0">
                 {initials}
               </div>
             </div>
           </header>
 
           {/* Page content */}
-          <div className="flex-1 overflow-x-clip">
+          <div className="flex-1 w-full min-w-0 overflow-x-clip">
             <motion.div
               key={pathname}
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.16, ease: "easeOut" }}
-              className="p-6 sm:p-8 max-w-[1400px] mx-auto"
+              className="p-4 sm:p-6 lg:p-8 max-w-[1400px] mx-auto w-full min-w-0"
             >
               {children}
             </motion.div>

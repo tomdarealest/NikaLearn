@@ -386,6 +386,8 @@ export default function ExamPracticeRoomPage() {
       let correctCount = 0;
       let wrongCount = 0;
       let skippedCount = 0;
+      let listeningCorrect = 0;
+      let readingCorrect = 0;
 
       questions.forEach((q) => {
         const userAns = (userAnswers[q.question_number] || '').trim().toUpperCase();
@@ -394,6 +396,11 @@ export default function ExamPracticeRoomPage() {
           skippedCount++;
         } else if (userAns === correctAns) {
           correctCount++;
+          if (q.part_number >= 1 && q.part_number <= 4) {
+            listeningCorrect++;
+          } else if (q.part_number >= 5 && q.part_number <= 7) {
+            readingCorrect++;
+          }
         } else {
           wrongCount++;
         }
@@ -420,8 +427,40 @@ export default function ExamPracticeRoomPage() {
 
       if (user?.id) {
         let attemptId = `res-${Date.now()}`;
+        let savedViaApi = false;
 
-        if (supabase) {
+        try {
+          const submitRes = await fetch('/api/exams/submit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({
+              testId: targetTestId,
+              routeExamId: testId,
+              testTitle,
+              userAnswers: answersWithMeta,
+              selectedParts: selectedPartsArray,
+              totalQuestions: questions.length,
+              correctCount,
+              wrongCount,
+              skippedCount,
+              timeTakenSeconds: totalSpentSecs,
+              mode: examMode,
+              tabSwitchCount: targetSwitchCount,
+              listeningCorrect,
+              readingCorrect,
+            }),
+          });
+          const submitJson = await submitRes.json();
+          if (submitRes.ok && submitJson?.success && submitJson?.data?.attemptId) {
+            attemptId = submitJson.data.attemptId;
+            savedViaApi = true;
+          }
+        } catch (apiErr) {
+          console.warn('API /api/exams/submit fallback:', apiErr);
+        }
+
+        if (!savedViaApi && supabase) {
           try {
             const { data: attemptRow, error: attemptErr } = await supabase
               .from('test_attempts')

@@ -19,13 +19,13 @@ export default function AdminSettings() {
     setTimeout(() => setSettingsSaved(false), 3000);
   };
 
-  const cardClass = 'bg-white border border-slate-200 rounded-2xl shadow-sm p-6 hover:shadow-md transition-all duration-300';
+  const cardClass = 'bg-white border border-slate-200 rounded-2xl shadow-sm p-4 sm:p-6 hover:shadow-md transition-all duration-300';
 
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="space-y-5 sm:space-y-6 max-w-4xl">
       <div>
-        <h1 className="text-2xl font-bold text-slate-800 mb-2">Cài đặt Admin</h1>
-        <p className="text-slate-500 text-sm">Quản lý cấu hình và tùy chọn hệ thống</p>
+        <h1 className="text-xl sm:text-2xl font-bold text-slate-800 mb-1.5 sm:mb-2">Cài đặt Admin</h1>
+        <p className="text-slate-500 text-xs sm:text-sm">Quản lý cấu hình và tùy chọn hệ thống</p>
       </div>
 
       {settingsSaved && (

@@ -268,12 +268,12 @@ export default function AdminCommentsPage() {
   };
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
+    <div className="max-w-7xl mx-auto space-y-5 sm:space-y-6">
       {/* 1. Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-[#121212] tracking-tight">
-            Quản lý Bình luận & Góp ý
+          <h1 className="text-xl sm:text-2xl font-black text-[#121212] tracking-tight">
+            Quản lý Bình luận &amp; Góp ý
           </h1>
           <p className="text-slate-500 text-xs sm:text-sm font-medium mt-1">
             Theo dõi thảo luận, giải đáp thắc mắc và tương tác 2 chiều với học viên theo từng bài thi.
@@ -371,12 +371,12 @@ export default function AdminCommentsPage() {
         </div>
 
         {/* Status Filter */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
           <Filter className="w-4 h-4 text-slate-400 ml-1 hidden sm:inline" />
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as any)}
-            className="px-3 py-2 bg-white border-2 border-[#121212]/15 focus:border-[#6B8045] rounded-xl text-xs font-bold text-[#121212] outline-none cursor-pointer"
+            className="w-full sm:w-auto px-3 py-2 bg-white border-2 border-[#121212]/15 focus:border-[#6B8045] rounded-xl text-xs font-bold text-[#121212] outline-none cursor-pointer"
           >
             <option value="all">Tất cả trạng thái</option>
             <option value="unreplied">Chưa trả lời</option>
@@ -387,7 +387,7 @@ export default function AdminCommentsPage() {
           <select
             value={examFilter}
             onChange={(e) => setExamFilter(e.target.value)}
-            className="px-3 py-2 bg-white border-2 border-[#121212]/15 focus:border-[#6B8045] rounded-xl text-xs font-bold text-[#121212] outline-none cursor-pointer"
+            className="w-full sm:w-auto px-3 py-2 bg-white border-2 border-[#121212]/15 focus:border-[#6B8045] rounded-xl text-xs font-bold text-[#121212] outline-none cursor-pointer"
           >
             <option value="all">Tất cả đề thi</option>
             {uniqueExams.map(([id, label]) => (
@@ -432,7 +432,7 @@ export default function AdminCommentsPage() {
             return (
               <div
                 key={thread.id}
-                className="bg-[#FFFDF9] border-2 border-[#121212] rounded-2xl shadow-[4px_4px_0_#121212] p-5 sm:p-6 space-y-4 transition"
+                className="bg-[#FFFDF9] border-2 border-[#121212] rounded-2xl shadow-[4px_4px_0_#121212] p-4 sm:p-6 space-y-4 transition"
               >
                 {/* Thread Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 pb-3 border-b-2 border-[#121212]/10">
@@ -456,7 +456,7 @@ export default function AdminCommentsPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 self-start sm:self-auto">
+                  <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
                     {/* Status Badge */}
                     {hasStaffReply ? (
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 border-2 border-emerald-400 shadow-2xs">

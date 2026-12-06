@@ -305,3 +305,161 @@ Lưu ý:
 © ${new Date().getFullYear()} NikaLearn. All rights reserved.
   `.trim();
 }
+
+export interface ExamResultEmailParams {
+  studentName?: string;
+  testTitle: string;
+  scopeLabel: string;
+  correctCount: number;
+  totalQuestions: number;
+  accuracyPercent: string;
+  timeFormatted: string;
+  isFullTest: boolean;
+  etsScore?: number;
+  resultUrl: string;
+}
+
+export function generateExamResultEmailHTML(params: ExamResultEmailParams): string {
+  const {
+    studentName,
+    testTitle,
+    scopeLabel,
+    correctCount,
+    totalQuestions,
+    accuracyPercent,
+    timeFormatted,
+    isFullTest,
+    etsScore,
+    resultUrl,
+  } = params;
+
+  const greetingName = studentName?.trim() || 'bạn';
+
+  return `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kết quả luyện thi TOEIC - NikaLearn</title>
+</head>
+<body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #F7F4EB; color: #121212;">
+  <table role="presentation" style="width: 100%; border-collapse: collapse; background-color: #F7F4EB;">
+    <tr>
+      <td align="center" style="padding: 36px 16px;">
+        <table role="presentation" style="max-width: 600px; width: 100%; border-collapse: collapse; background-color: #FFFDF9; border: 2px solid #121212; border-radius: 16px; overflow: hidden;">
+          <tr>
+            <td style="padding: 28px 32px; background-color: #1A2616; border-bottom: 2px solid #121212; text-align: left;">
+              <span style="display: inline-block; background-color: #FFD23F; color: #121212; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; padding: 4px 10px; border-radius: 999px; border: 1.5px solid #121212;">NikaLearn TOEIC</span>
+              <h1 style="margin: 12px 0 4px; color: #FFFFFF; font-size: 22px; font-weight: 800; line-height: 1.3;">
+                Báo cáo kết quả luyện thi
+              </h1>
+              <p style="margin: 0; color: #D6E2CE; font-size: 13px;">
+                Thông báo tự động sau khi hoàn thành bài làm trên hệ thống NikaLearn
+              </p>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding: 32px;">
+              <p style="margin: 0 0 16px; font-size: 16px; font-weight: 700; color: #121212;">
+                Xin chào ${greetingName},
+              </p>
+              <p style="margin: 0 0 24px; font-size: 14px; line-height: 1.6; color: #374151;">
+                Hệ thống đã ghi nhận bài làm của bạn. Dưới đây là tóm tắt kết quả chi tiết:
+              </p>
+
+              <table role="presentation" style="width: 100%; border-collapse: collapse; background-color: #FFFFFF; border: 2px solid #121212; border-radius: 12px; margin-bottom: 24px;">
+                <tr>
+                  <td style="padding: 14px 18px; border-bottom: 1px solid #E5E7EB; font-size: 13px; color: #6B7280; width: 40%;">Đề thi</td>
+                  <td style="padding: 14px 18px; border-bottom: 1px solid #E5E7EB; font-size: 14px; font-weight: 800; color: #121212;">${testTitle}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 14px 18px; border-bottom: 1px solid #E5E7EB; font-size: 13px; color: #6B7280;">Phạm vi thực hiện</td>
+                  <td style="padding: 14px 18px; border-bottom: 1px solid #E5E7EB; font-size: 14px; font-weight: 700; color: #1A2616;">${scopeLabel}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 14px 18px; border-bottom: 1px solid #E5E7EB; font-size: 13px; color: #6B7280;">Kết quả làm bài</td>
+                  <td style="padding: 14px 18px; border-bottom: 1px solid #E5E7EB; font-size: 14px; font-weight: 800; color: #047857;">${correctCount}/${totalQuestions} câu (${accuracyPercent}%)</td>
+                </tr>
+                <tr>
+                  <td style="padding: 14px 18px;${isFullTest && typeof etsScore === 'number' ? ' border-bottom: 1px solid #E5E7EB;' : ''} font-size: 13px; color: #6B7280;">Thời gian hoàn thành</td>
+                  <td style="padding: 14px 18px;${isFullTest && typeof etsScore === 'number' ? ' border-bottom: 1px solid #E5E7EB;' : ''} font-size: 14px; font-weight: 700; color: #121212;">${timeFormatted}</td>
+                </tr>
+                ${
+                  isFullTest && typeof etsScore === 'number'
+                    ? `
+                <tr>
+                  <td style="padding: 14px 18px; font-size: 13px; color: #6B7280;">Điểm quy đổi ETS</td>
+                  <td style="padding: 14px 18px; font-size: 16px; font-weight: 900; color: #B45309;">${etsScore} / 990</td>
+                </tr>`
+                    : ''
+                }
+              </table>
+
+              <div style="text-align: center; margin: 28px 0 8px;">
+                <a href="${resultUrl}" style="display: inline-block; background-color: #FFD23F; color: #121212; text-decoration: none; font-size: 14px; font-weight: 800; padding: 14px 24px; border-radius: 12px; border: 2px solid #121212;">
+                  Xem kết quả chi tiết &amp; Chữa bài cùng Gia sư AI
+                </a>
+              </div>
+
+              <p style="margin: 20px 0 0; font-size: 12px; color: #6B7280; line-height: 1.5; text-align: center;">
+                Lưu ý: Để bảo mật kết quả cá nhân, bạn cần đăng nhập đúng tài khoản đã làm bài khi mở liên kết trên.
+              </p>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding: 18px 32px; background-color: #F3F0E6; border-top: 1px solid #E5E7EB; text-align: center;">
+              <p style="margin: 0; color: #6B7280; font-size: 12px;">
+                Email được gửi tự động từ hệ thống NikaLearn.<br>
+                &copy; ${new Date().getFullYear()} NikaLearn. All rights reserved.
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+  `.trim();
+}
+
+export function generateExamResultEmailText(params: ExamResultEmailParams): string {
+  const {
+    studentName,
+    testTitle,
+    scopeLabel,
+    correctCount,
+    totalQuestions,
+    accuracyPercent,
+    timeFormatted,
+    isFullTest,
+    etsScore,
+    resultUrl,
+  } = params;
+
+  const greetingName = studentName?.trim() || 'bạn';
+  const etsLine =
+    isFullTest && typeof etsScore === 'number'
+      ? `- Điểm quy đổi ETS: ${etsScore}/990\n`
+      : '';
+
+  return `
+NikaLearn - Kết quả luyện thi TOEIC
+
+Xin chào ${greetingName},
+
+Hệ thống đã ghi nhận bài làm của bạn:
+- Đề thi: ${testTitle}
+- Phạm vi thực hiện: ${scopeLabel}
+- Kết quả đạt được: ${correctCount}/${totalQuestions} câu (${accuracyPercent}%)
+- Thời gian hoàn thành: ${timeFormatted}
+${etsLine}
+Xem kết quả chi tiết & Chữa bài cùng Gia sư AI tại:
+${resultUrl}
+
+© ${new Date().getFullYear()} NikaLearn. All rights reserved.
+  `.trim();
+}

@@ -147,9 +147,9 @@ export default function AdminDashboard() {
   const displayName = user?.full_name || 'Quản trị viên';
 
   return (
-    <div className="space-y-7 pb-10">
+    <div className="space-y-5 sm:space-y-7 pb-10">
       {/* 1. HERO BANNER: TID & NEOBRUTALISM SIGNATURE */}
-      <div className="relative overflow-hidden bg-[#1A2616] text-[#FFF8EE] rounded-3xl border-2 border-[#121212] shadow-[6px_6px_0_#121212] p-6 sm:p-8">
+      <div className="relative overflow-hidden bg-[#1A2616] text-[#FFF8EE] rounded-2xl sm:rounded-3xl border-2 border-[#121212] shadow-[4px_4px_0_#121212] sm:shadow-[6px_6px_0_#121212] p-4 sm:p-6 lg:p-8">
         {/* Decorative Grid Pattern */}
         <div
           className="absolute inset-0 pointer-events-none opacity-20"
@@ -161,8 +161,8 @@ export default function AdminDashboard() {
         />
 
         <div className="relative z-10">
-          <div className="space-y-3 max-w-3xl">
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-white tracking-tight leading-tight">
+          <div className="space-y-2.5 sm:space-y-3 max-w-3xl">
+            <h1 className="text-xl sm:text-3xl lg:text-4xl font-black text-white tracking-tight leading-tight">
               Chào mừng trở lại,{' '}
               <span className="text-[#FFD23F]">
                 {displayName}
@@ -177,10 +177,10 @@ export default function AdminDashboard() {
               Tất cả dịch vụ API và cơ sở dữ liệu Supabase đang vận hành tối ưu.
             </p>
 
-            <div className="flex items-center gap-3 pt-1 text-xs text-white/60 font-semibold">
-              <Clock className="w-3.5 h-3.5 text-[#FFD23F]" />
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-xs text-white/60 font-semibold">
+              <Clock className="w-3.5 h-3.5 text-[#FFD23F] shrink-0" />
               <span>{formatDate()}</span>
-              <span>•</span>
+              <span className="hidden sm:inline">•</span>
               <span className="inline-flex items-center gap-1.5 text-emerald-400 font-bold">
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                 Hệ thống trực tuyến 100%
@@ -201,9 +201,9 @@ export default function AdminDashboard() {
       )}
 
       {/* 2. 4 KEY METRIC CARDS (NEOBRUTALISM STYLE) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
         {/* Card 1: Users */}
-        <div className="bg-[#FFFDF9] rounded-2xl border-2 border-[#121212] shadow-[4px_4px_0_#121212] p-5 hover:-translate-y-0.5 transition-all">
+        <div className="bg-[#FFFDF9] rounded-2xl border-2 border-[#121212] shadow-[4px_4px_0_#121212] p-4 sm:p-5 hover:-translate-y-0.5 transition-all">
           <div className="flex items-center justify-between mb-3">
             <span className="text-[11px] font-black tracking-widest text-slate-500 uppercase">
               Người dùng & Học viên
@@ -226,7 +226,7 @@ export default function AdminDashboard() {
         </div>
 
         {/* Card 2: TOEIC Exams */}
-        <div className="bg-[#FFFDF9] rounded-2xl border-2 border-[#121212] shadow-[4px_4px_0_#121212] p-5 hover:-translate-y-0.5 transition-all">
+        <div className="bg-[#FFFDF9] rounded-2xl border-2 border-[#121212] shadow-[4px_4px_0_#121212] p-4 sm:p-5 hover:-translate-y-0.5 transition-all">
           <div className="flex items-center justify-between mb-3">
             <span className="text-[11px] font-black tracking-widest text-slate-500 uppercase">
               Ngân hàng đề thi
@@ -249,7 +249,7 @@ export default function AdminDashboard() {
         </div>
 
         {/* Card 3: Target Achievement Rate */}
-        <div className="bg-[#FFFDF9] rounded-2xl border-2 border-[#121212] shadow-[4px_4px_0_#121212] p-5 hover:-translate-y-0.5 transition-all">
+        <div className="bg-[#FFFDF9] rounded-2xl border-2 border-[#121212] shadow-[4px_4px_0_#121212] p-4 sm:p-5 hover:-translate-y-0.5 transition-all">
           <div className="flex items-center justify-between mb-3">
             <span className="text-[11px] font-black tracking-widest text-slate-500 uppercase">
               Đạt mục tiêu điểm
@@ -270,7 +270,7 @@ export default function AdminDashboard() {
         </div>
 
         {/* Card 4: Learning Courses & Content */}
-        <div className="bg-[#FFFDF9] rounded-2xl border-2 border-[#121212] shadow-[4px_4px_0_#121212] p-5 hover:-translate-y-0.5 transition-all">
+        <div className="bg-[#FFFDF9] rounded-2xl border-2 border-[#121212] shadow-[4px_4px_0_#121212] p-4 sm:p-5 hover:-translate-y-0.5 transition-all">
           <div className="flex items-center justify-between mb-3">
             <span className="text-[11px] font-black tracking-widest text-slate-500 uppercase">
               Khóa học & Bài giảng
@@ -372,9 +372,9 @@ export default function AdminDashboard() {
       </div>
 
       {/* 4. MAIN ANALYTICS: TOEIC BAND DISTRIBUTION & RECENT SYSTEM ACTIVITIES */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-stretch">
         {/* TOEIC Band Distribution (Left 5 cols) */}
-        <div className="lg:col-span-5 bg-[#FFFDF9] rounded-3xl border-2 border-[#121212] shadow-[5px_5px_0_#121212] p-6 flex flex-col justify-between h-full">
+        <div className="lg:col-span-5 bg-[#FFFDF9] rounded-2xl sm:rounded-3xl border-2 border-[#121212] shadow-[4px_4px_0_#121212] sm:shadow-[5px_5px_0_#121212] p-4 sm:p-6 flex flex-col justify-between h-full">
           <div>
             <div className="flex items-center justify-between mb-4">
               <div>
@@ -485,19 +485,19 @@ export default function AdminDashboard() {
         </div>
 
         {/* Recent Activities & System Audit Feed (Right 7 cols) */}
-        <div className="lg:col-span-7 bg-[#FFFDF9] rounded-3xl border-2 border-[#121212] shadow-[5px_5px_0_#121212] p-6 flex flex-col justify-between h-full">
+        <div className="lg:col-span-7 bg-[#FFFDF9] rounded-2xl sm:rounded-3xl border-2 border-[#121212] shadow-[4px_4px_0_#121212] sm:shadow-[5px_5px_0_#121212] p-4 sm:p-6 flex flex-col justify-between h-full">
           <div>
-            <div className="mb-5 pb-3 border-b-2 border-[#121212]/10">
+            <div className="mb-4 sm:mb-5 pb-3 border-b-2 border-[#121212]/10">
               <span className="text-[10px] font-black tracking-widest text-[#6B8045] uppercase">
                 Nhật ký hệ thống thời gian thực
               </span>
-              <h3 className="text-lg font-black text-[#121212]">Hoạt động học tập &amp; khảo thí gần đây</h3>
+              <h3 className="text-base sm:text-lg font-black text-[#121212]">Hoạt động học tập &amp; khảo thí gần đây</h3>
             </div>
 
             <div className="divide-y divide-[#121212]/10">
               {/* Item 1 */}
-              <div className="py-3.5 first:pt-1 flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3 min-w-0">
+              <div className="py-3.5 first:pt-1 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4">
+                <div className="flex items-start sm:items-center gap-3 min-w-0">
                   <div className="w-9 h-9 rounded-xl bg-emerald-100 border border-[#121212] flex items-center justify-center shrink-0">
                     <CheckCircle2 className="w-5 h-5 text-emerald-700" />
                   </div>
@@ -510,12 +510,12 @@ export default function AdminDashboard() {
                     </p>
                   </div>
                 </div>
-                <span className="text-[11px] font-bold text-slate-400 shrink-0">12 phút trước</span>
+                <span className="text-[11px] font-bold text-slate-400 shrink-0 pl-12 sm:pl-0">12 phút trước</span>
               </div>
 
               {/* Item 2 */}
-              <div className="py-3.5 flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3 min-w-0">
+              <div className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4">
+                <div className="flex items-start sm:items-center gap-3 min-w-0">
                   <div className="w-9 h-9 rounded-xl bg-blue-100 border border-[#121212] flex items-center justify-center shrink-0">
                     <UserCheck className="w-5 h-5 text-blue-700" />
                   </div>
@@ -523,17 +523,17 @@ export default function AdminDashboard() {
                     <p className="text-xs font-black text-[#121212]">
                       Tài khoản mới được tạo và xác thực qua Google OAuth
                     </p>
-                    <p className="text-[11px] text-slate-500 font-medium">
+                    <p className="text-[11px] text-slate-500 font-medium break-all sm:break-normal">
                       Email: <strong>sinhvien.hutech@gmail.com</strong> · Mục tiêu: <strong>650+</strong>
                     </p>
                   </div>
                 </div>
-                <span className="text-[11px] font-bold text-slate-400 shrink-0">34 phút trước</span>
+                <span className="text-[11px] font-bold text-slate-400 shrink-0 pl-12 sm:pl-0">34 phút trước</span>
               </div>
 
               {/* Item 3 */}
-              <div className="py-3.5 flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3 min-w-0">
+              <div className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4">
+                <div className="flex items-start sm:items-center gap-3 min-w-0">
                   <div className="w-9 h-9 rounded-xl bg-purple-100 border border-[#121212] flex items-center justify-center shrink-0">
                     <Sparkles className="w-5 h-5 text-purple-700" />
                   </div>
@@ -546,12 +546,12 @@ export default function AdminDashboard() {
                     </p>
                   </div>
                 </div>
-                <span className="text-[11px] font-bold text-slate-400 shrink-0">1 giờ trước</span>
+                <span className="text-[11px] font-bold text-slate-400 shrink-0 pl-12 sm:pl-0">1 giờ trước</span>
               </div>
 
               {/* Item 4 */}
-              <div className="py-3.5 last:pb-1 flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3 min-w-0">
+              <div className="py-3.5 last:pb-1 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4">
+                <div className="flex items-start sm:items-center gap-3 min-w-0">
                   <div className="w-9 h-9 rounded-xl bg-amber-100 border border-[#121212] flex items-center justify-center shrink-0">
                     <ShieldCheck className="w-5 h-5 text-amber-700" />
                   </div>
@@ -564,7 +564,7 @@ export default function AdminDashboard() {
                     </p>
                   </div>
                 </div>
-                <span className="text-[11px] font-bold text-slate-400 shrink-0">2 giờ trước</span>
+                <span className="text-[11px] font-bold text-slate-400 shrink-0 pl-12 sm:pl-0">2 giờ trước</span>
               </div>
             </div>
           </div>

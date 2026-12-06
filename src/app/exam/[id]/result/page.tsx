@@ -64,7 +64,7 @@ export default function ExamResultDetailPage() {
   const params = useParams();
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
 
   const examId = (params?.id as string) || '';
   const attemptIdParam = searchParams.get('attempt_id') || '';
@@ -74,6 +74,10 @@ export default function ExamResultDetailPage() {
   const [questions, setQuestions] = useState<QuestionItem[]>([]);
   const [attempt, setAttempt] = useState<AttemptData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [accessDenied, setAccessDenied] = useState(false);
+  const [accessDeniedMessage, setAccessDeniedMessage] = useState(
+    'Bạn không có quyền xem kết quả bài thi của tài khoản khác'
+  );
 
   // View mode: 'summary' (Ảnh 1) | 'review' (Ảnh 2 - Study4 style)
   const [viewMode, setViewMode] = useState<'summary' | 'review'>('summary');
@@ -85,11 +89,26 @@ export default function ExamResultDetailPage() {
   const [expandedTranscripts, setExpandedTranscripts] = useState<Record<number, boolean>>({});
   const [expandedExplanations, setExpandedExplanations] = useState<Record<number, boolean>>({});
 
-  // 1. Load đề thi, câu hỏi và bài làm của User
+  // 0. Rào quyền đăng nhập: Nếu chưa đăng nhập thì chuyển hướng sang /login kèm callbackUrl
   useEffect(() => {
+    if (authLoading) return;
+    if (!isAuthenticated || !user) {
+      const currentPath =
+        typeof window !== 'undefined'
+          ? window.location.pathname + window.location.search
+          : `/exam/${examId}/result`;
+      router.replace(`/login?callbackUrl=${encodeURIComponent(currentPath)}`);
+    }
+  }, [authLoading, isAuthenticated, user, examId, router]);
+
+  // 1. Load đề thi, câu hỏi và bài làm của User (có kiểm tra chính chủ qua API)
+  useEffect(() => {
+    if (authLoading || !isAuthenticated || !user?.id) return;
+
     const loadResultData = async () => {
       try {
         setLoading(true);
+        setAccessDenied(false);
 
         const isUUID = (str: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(str);
         let actualTestId = examId;
@@ -138,26 +157,66 @@ export default function ExamResultDetailPage() {
         // Load attempt record
         let loadedAttempt: AttemptData | null = null;
 
-        // Ưu tiên 1: Lấy từ Supabase test_attempts
-        if (supabase) {
-          if (attemptIdParam && attemptIdParam !== 'guest' && isUUID(attemptIdParam)) {
-            const { data: attById } = await supabase
-              .from('test_attempts')
-              .select('*')
-              .eq('id', attemptIdParam)
-              .single();
-            if (attById) loadedAttempt = attById;
-          } else if (user?.id) {
-            // Lấy lần làm bài gần nhất của user này
-            const { data: attByUser } = await supabase
-              .from('test_attempts')
-              .select('*')
-              .in('test_id', [examId, actualTestId])
-              .eq('user_id', user.id)
-              .order('created_at', { ascending: false })
-              .limit(1)
-              .single();
-            if (attByUser) loadedAttempt = attByUser;
+        // Ưu tiên 1: Nếu có attempt_id UUID, gọi API bảo mật để kiểm tra chính chủ & lấy dữ liệu
+        if (attemptIdParam && attemptIdParam !== 'guest' && isUUID(attemptIdParam)) {
+          const attRes = await fetch(`/api/exams/attempts/${encodeURIComponent(attemptIdParam)}`, {
+            credentials: 'include',
+          });
+
+          if (attRes.status === 401) {
+            const currentPath =
+              typeof window !== 'undefined'
+                ? window.location.pathname + window.location.search
+                : `/exam/${examId}/result`;
+            router.replace(`/login?callbackUrl=${encodeURIComponent(currentPath)}`);
+            return;
+          }
+
+          if (attRes.status === 403) {
+            const errData = await attRes.json().catch(() => ({}));
+            setAccessDenied(true);
+            setAccessDeniedMessage(
+              errData?.message || 'Bạn không có quyền xem kết quả bài thi của tài khoản khác'
+            );
+            setAttempt(null);
+            setLoading(false);
+            return;
+          }
+
+          if (attRes.ok) {
+            const attJson = await attRes.json();
+            if (attJson?.success && attJson?.data?.attempt) {
+              loadedAttempt = attJson.data.attempt;
+            }
+          }
+        } else if (supabase && user?.id) {
+          // Lấy lần làm bài gần nhất của chính user này
+          const { data: attByUser } = await supabase
+            .from('test_attempts')
+            .select('*')
+            .in('test_id', [examId, actualTestId])
+            .eq('user_id', user.id)
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .single();
+          if (attByUser) loadedAttempt = attByUser;
+        }
+
+        // Kiểm tra lại chính chủ ở tầng Client (cho phép Teacher/Admin xem bài sinh viên đã chia sẻ)
+        if (loadedAttempt?.user_id && loadedAttempt.user_id !== user.id) {
+          const userRole = (user.role || (user as any)?.user_metadata?.role || '')
+            .trim()
+            .toLowerCase();
+          const isStaffAllowed =
+            (userRole === 'teacher' || userRole === 'admin') &&
+            (loadedAttempt as any).is_shared_with_teacher !== false;
+
+          if (!isStaffAllowed) {
+            setAccessDenied(true);
+            setAccessDeniedMessage('Bạn không có quyền xem kết quả bài thi của tài khoản khác');
+            setAttempt(null);
+            setLoading(false);
+            return;
           }
         }
 
@@ -173,11 +232,6 @@ export default function ExamResultDetailPage() {
                                localStorage.getItem(`toeic_attempt_${user.id}_${actualTestId}`);
                 if (cached) loadedAttempt = JSON.parse(cached);
               }
-            } else if (isGuestParam || !user?.id) {
-              const guestCached = (attemptIdParam ? localStorage.getItem(`toeic_attempt_guest_${attemptIdParam}`) : null) ||
-                                  localStorage.getItem(`toeic_attempt_guest_${examId}`) ||
-                                  localStorage.getItem(`toeic_attempt_guest_${actualTestId}`);
-              if (guestCached) loadedAttempt = JSON.parse(guestCached);
             }
           } catch (e) {
             console.warn('LocalStorage attempt load error:', e);
@@ -208,7 +262,7 @@ export default function ExamResultDetailPage() {
     };
 
     loadResultData();
-  }, [examId, attemptIdParam, isGuestParam, user?.id]);
+  }, [examId, attemptIdParam, isGuestParam, user, isAuthenticated, authLoading, router]);
 
   // 1.5. Xác định phạm vi các Part đã làm (selectedParts)
   const selectedParts = useMemo(() => {
@@ -480,15 +534,46 @@ export default function ExamResultDetailPage() {
     return inScopeQuestions.filter((q) => q.part_number === partNum);
   }, [questions, selectedParts, selectedPartTab]);
 
-  if (loading) {
+  if (authLoading || !isAuthenticated || loading) {
     return (
       <PageShell className="pb-20 bg-background min-h-screen">
         <div className="py-24 text-center space-y-3">
           <div className="w-10 h-10 border-4 border-[#2b4c7e] border-t-transparent rounded-full animate-spin mx-auto" />
           <p className="text-sm font-semibold text-muted-foreground">
-            Đang tải dữ liệu kết quả bài thi...
+            {authLoading || !isAuthenticated
+              ? 'Đang kiểm tra quyền truy cập kết quả bài thi...'
+              : 'Đang tải dữ liệu kết quả bài thi...'}
           </p>
         </div>
+      </PageShell>
+    );
+  }
+
+  if (accessDenied) {
+    return (
+      <PageShell className="pb-20 bg-background min-h-screen">
+        <PageContainer className="py-16 max-w-xl">
+          <div className="bg-[#FFFDF9] dark:bg-[#1B261A] border-2 border-[#121212] rounded-3xl shadow-[6px_6px_0_#121212] p-8 text-center space-y-5">
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-rose-100 border-2 border-[#121212] flex items-center justify-center shadow-[2px_2px_0_#121212]">
+              <ShieldAlert className="w-7 h-7 text-rose-600" />
+            </div>
+            <div className="space-y-2">
+              <h1 className="text-xl font-black text-[#121212] dark:text-white">
+                Truy cập bị từ chối
+              </h1>
+              <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">
+                {accessDeniedMessage}
+              </p>
+            </div>
+            <Link
+              href="/exam"
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#FFD23F] hover:bg-[#FFE066] text-[#121212] font-black text-xs uppercase tracking-wider rounded-xl border-2 border-[#121212] shadow-[3px_3px_0_#121212] transition-all"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Quay về trang đề thi</span>
+            </Link>
+          </div>
+        </PageContainer>
       </PageShell>
     );
   }

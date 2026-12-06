@@ -231,29 +231,29 @@ export default function AdminInterviewPage() {
   }
 
   return (
-    <div className="p-6 lg:p-8 max-w-7xl">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+    <div className="max-w-7xl mx-auto">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 sm:mb-8">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold mb-2">
             <Mic className="w-3.5 h-3.5" />
             AI Interview Questions
           </div>
-          <h1 className="text-2xl font-bold text-slate-900">Quản lý phỏng vấn</h1>
-          <p className="text-sm text-slate-500 mt-1">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Quản lý phỏng vấn</h1>
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">
             Sinh câu hỏi &amp; đáp án phỏng vấn lập trình theo công nghệ / chủ đề
           </p>
         </div>
         <button
           type="button"
           onClick={() => setShowCreate(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl transition-colors"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl transition-colors self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
           Thêm chủ đề
         </button>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 mb-6 sm:mb-8">
         {[
           { label: 'Tổng chủ đề', value: stats.total, icon: Layers, color: 'text-blue-600 bg-blue-50' },
           { label: 'Nháp', value: stats.draft, icon: Clock, color: 'text-amber-600 bg-amber-50' },
@@ -319,7 +319,8 @@ export default function AdminInterviewPage() {
       )}
 
       <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-        <table className="w-full text-sm">
+        <div className="overflow-x-auto w-full">
+          <table className="w-full min-w-[640px] text-sm">
           <thead className="bg-slate-50 border-b border-slate-200">
             <tr>
               <th className="text-left px-4 py-3 font-semibold text-slate-600">Chủ đề</th>
@@ -400,7 +401,8 @@ export default function AdminInterviewPage() {
               ))
             )}
           </tbody>
-        </table>
+          </table>
+        </div>
       </div>
 
       {showCreate && (

@@ -149,10 +149,10 @@ export default function AdminReviewDetailPage() {
   }
 
   return (
-    <div className="p-6 lg:p-8 max-w-7xl">
+    <div className="max-w-7xl mx-auto">
       <Link
         href="/admin/review"
-        className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-slate-700 hover:text-black mb-6"
+        className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-slate-700 hover:text-black mb-4 sm:mb-6"
       >
         <ArrowLeft className="w-4 h-4" />
         Quản lý ôn tập
@@ -161,8 +161,8 @@ export default function AdminReviewDetailPage() {
       {/* Header Topic */}
       <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4 mb-6 pb-6 border-b-2 border-[#121212]">
         <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-3xl font-black text-[#121212] tracking-tight">{topic.title}</h1>
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <h1 className="text-2xl sm:text-3xl font-black text-[#121212] tracking-tight">{topic.title}</h1>
             <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-100 border border-emerald-300 rounded-md text-[11px] font-bold text-emerald-800">
               <Database className="w-3 h-3" /> Kho Supabase: 27,986 từ
             </span>

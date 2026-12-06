@@ -364,8 +364,8 @@ export default function AdminUsersPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-800 mb-2">Quản lý người dùng</h1>
-        <p className="text-slate-500 text-sm">
+        <h1 className="text-xl sm:text-2xl font-bold text-slate-800 mb-1.5 sm:mb-2">Quản lý người dùng</h1>
+        <p className="text-slate-500 text-xs sm:text-sm">
           Danh sách tài khoản đã đăng ký trong hệ thống (bảng users)
         </p>
       </div>
@@ -434,14 +434,14 @@ export default function AdminUsersPage() {
         <select
           value={roleFilter}
           onChange={(e) => setRoleFilter(e.target.value)}
-          className="px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
+          className="w-full sm:w-auto px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
         >
           <option value="">Tất cả vai trò</option>
           <option value="admin">Admin</option>
           <option value="teacher">Giáo viên / Trợ giảng</option>
           <option value="student">Học viên</option>
         </select>
-        <div className="flex items-center gap-2 sm:ml-auto">
+        <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
           <button
             type="button"
             onClick={openCreateModal}
@@ -489,8 +489,8 @@ export default function AdminUsersPage() {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+          <div className="overflow-x-auto w-full">
+            <table className="w-full min-w-[780px] text-sm">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-100 text-left text-slate-500">
                   <th className="px-5 py-3 font-medium">Người dùng</th>

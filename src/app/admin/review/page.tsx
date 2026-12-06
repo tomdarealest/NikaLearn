@@ -164,29 +164,29 @@ export default function AdminReviewPage() {
   }
 
   return (
-    <div className="p-6 lg:p-8 max-w-7xl">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+    <div className="max-w-7xl mx-auto">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 sm:mb-8">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-50 text-violet-700 text-xs font-semibold mb-2">
             <Brain className="w-3.5 h-3.5" />
             AI Flashcard TOEIC
           </div>
-          <h1 className="text-2xl font-bold text-slate-900">Quản lý ôn tập</h1>
-          <p className="text-sm text-slate-500 mt-1">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Quản lý ôn tập</h1>
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">
             Quản lý chủ đề từ vựng — AI sinh bộ flashcard ôn tập
           </p>
         </div>
         <button
           type="button"
           onClick={() => setShowCreate(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-violet-600 hover:bg-violet-700 text-white text-sm font-semibold rounded-xl transition-colors"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-violet-600 hover:bg-violet-700 text-white text-sm font-semibold rounded-xl transition-colors self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
           Thêm chủ đề
         </button>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 mb-6 sm:mb-8">
         {[
           { label: 'Tổng chủ đề', value: stats.total, icon: Layers, color: 'text-blue-600 bg-blue-50' },
           { label: 'Nháp', value: stats.draft, icon: Clock, color: 'text-amber-600 bg-amber-50' },
@@ -240,7 +240,8 @@ export default function AdminReviewPage() {
       )}
 
       <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-        <table className="w-full text-sm">
+        <div className="overflow-x-auto w-full">
+          <table className="w-full min-w-[640px] text-sm">
           <thead className="bg-slate-50 border-b border-slate-200">
             <tr>
               <th className="text-left px-4 py-3 font-semibold text-slate-600">Chủ đề</th>
@@ -312,7 +313,8 @@ export default function AdminReviewPage() {
               ))
             )}
           </tbody>
-        </table>
+          </table>
+        </div>
       </div>
 
       {showCreate && (

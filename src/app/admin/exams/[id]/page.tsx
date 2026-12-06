@@ -336,7 +336,7 @@ export default function ExamDetailPage() {
             <ArrowLeft className="w-5 h-5" />
           </Link>
           <div>
-            <h1 className="text-2xl font-bold text-slate-800">{exam.title}</h1>
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-800 break-words">{exam.title}</h1>
             <p className="text-sm text-slate-500 mt-1">
               {exam.code ? `${exam.code} · ` : ''}
               {exam.subject} ·{' '}
@@ -354,7 +354,7 @@ export default function ExamDetailPage() {
         </button>
       </div>
 
-      <div className="flex gap-2 border-b border-slate-200">
+      <div className="flex gap-2 border-b border-slate-200 overflow-x-auto">
         <button
           type="button"
           onClick={() => setTab('questions')}

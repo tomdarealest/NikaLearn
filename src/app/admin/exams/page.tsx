@@ -153,14 +153,14 @@ export default function AdminExamsPage() {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800 mb-2">Quản lý đề thi</h1>
-          <p className="text-slate-500 text-sm">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-800 mb-1.5 sm:mb-2">Quản lý đề thi</h1>
+          <p className="text-slate-500 text-xs sm:text-sm">
             Tạo đề → thêm câu hỏi / đáp án / lời giải (theo luồng AZtest)
           </p>
         </div>
         <Link
           href="/admin/exams/new"
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-medium shadow-sm transition"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-medium shadow-sm transition self-start md:self-auto"
         >
           <Plus className="w-4 h-4" />
           Tạo đề thi
@@ -233,7 +233,7 @@ export default function AdminExamsPage() {
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm shadow-sm"
+          className="w-full sm:w-auto px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm shadow-sm"
         >
           <option value="">Tất cả trạng thái</option>
           <option value="draft">Nháp</option>
@@ -243,7 +243,7 @@ export default function AdminExamsPage() {
         <select
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value)}
-          className="px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm shadow-sm"
+          className="w-full sm:w-auto px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm shadow-sm"
         >
           <option value="">Tất cả hình thức</option>
           <option value="practice">Tự luyện</option>
@@ -252,7 +252,7 @@ export default function AdminExamsPage() {
         <button
           type="button"
           onClick={() => fetchExams()}
-          className="px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl text-sm font-medium shadow-sm sm:ml-auto"
+          className="w-full sm:w-auto px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl text-sm font-medium shadow-sm sm:ml-auto"
         >
           Làm mới
         </button>
@@ -306,8 +306,8 @@ export default function AdminExamsPage() {
             )}
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+          <div className="overflow-x-auto w-full">
+            <table className="w-full min-w-[780px] text-sm">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-100 text-left text-slate-500">
                   <th className="px-5 py-3 font-medium">Đề thi</th>
